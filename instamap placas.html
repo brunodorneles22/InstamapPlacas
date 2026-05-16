@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>INSTAMAP — Rastreamento de Placas</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --orange: #FF6600; --orange-light: #FFF3EC; --orange-mid: #FFE0CC;
+    --text: #1a1a1a; --text2: #555555; --text3: #999999;
+    --bg: #ffffff; --bg2: #f5f5f5; --bg3: #eeeeee; --border: #e0e0e0; --border2: #cccccc;
+    --green: #2e7d32; --green-bg: #e8f5e9;
+    --yellow: #e65100; --yellow-bg: #fff3e0;
+    --red: #c62828; --red-bg: #ffebee;
+    --blue: #1565c0; --blue-bg: #e3f2fd;
+    --purple: #6a1b9a; --purple-bg: #f3e5f5;
+    --font: 'Open Sans', Arial, sans-serif;
+  }
+  body { background: var(--bg2); color: var(--text); font-family: var(--font); font-size: 13px; min-height: 100vh; }
+  .header { background: var(--orange); padding: 0 24px; display: flex; align-items: center; justify-content: space-between; height: 60px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo-box { background: var(--orange); border-radius: 4px; padding: 4px 10px; font-size: 14px; font-weight: 700; color: #ffffff; letter-spacing: 1px; border: 2px solid rgba(255,255,255,0.4); }
+  .header-divider { width: 1px; height: 28px; background: rgba(255,255,255,0.4); }
+  .header-title { font-size: 16px; font-weight: 700; color: #fff; }
+  .header-sub { font-size: 11px; color: rgba(255,255,255,0.8); margin-top: 1px; }
+  .header-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hbadge { font-size: 11px; padding: 3px 10px; border-radius: 99px; background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.4); font-weight: 500; }
+  .nav { background: #fff; border-bottom: 3px solid var(--orange); padding: 0 24px; display: flex; overflow-x: auto; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .nav-tab { padding: 14px 18px; font-size: 13px; font-weight: 600; color: var(--text2); cursor: pointer; border: none; background: none; border-bottom: 3px solid transparent; margin-bottom: -3px; white-space: nowrap; transition: all 0.15s; font-family: var(--font); text-transform: uppercase; letter-spacing: 0.05em; }
+  .nav-tab:hover { color: var(--orange); }
+  .nav-tab.active { color: var(--orange); border-bottom-color: var(--orange); }
+  .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .drawer-overlay.open { opacity: 1; pointer-events: all; }
+  .drawer { position: fixed; top: 0; right: -540px; width: 520px; height: 100vh; background: #fff; border-left: 4px solid var(--orange); z-index: 201; transition: right 0.25s ease; overflow-y: auto; display: flex; flex-direction: column; box-shadow: -4px 0 20px rgba(0,0,0,0.1); }
+  .drawer.open { right: 0; }
+  .drawer-header { background: var(--orange); padding: 20px 24px; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; position: sticky; top: 0; z-index: 1; }
+  .drawer-tag { font-size: 22px; font-weight: 700; color: #fff; }
+  .drawer-sub { font-size: 12px; color: rgba(255,255,255,0.85); margin-top: 2px; }
+  .drawer-close { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: #fff; width: 32px; height: 32px; border-radius: 6px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .drawer-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); border-bottom: 1px solid var(--border); }
+  .drawer-metric { background: #fff; padding: 12px 14px; }
+  .drawer-metric-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; font-weight: 700; }
+  .drawer-metric-value { font-size: 20px; font-weight: 700; color: var(--text); }
+  .drawer-body { padding: 20px 24px; flex: 1; }
+  .drawer-section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 12px; font-weight: 700; border-bottom: 2px solid var(--orange-light); padding-bottom: 6px; }
+  .placa-item { background: var(--bg2); border: 1px solid var(--border); border-left: 3px solid var(--orange); border-radius: 6px; padding: 10px 14px; margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .placa-item.aguardando { border-left-color: var(--purple); background: var(--purple-bg); }
+  .placa-tag { font-size: 13px; font-weight: 700; color: var(--orange); }
+  .placa-modelo { font-size: 11px; color: var(--text3); margin-top: 2px; }
+  .placa-right { text-align: right; flex-shrink: 0; }
+  .main { padding: 20px 24px; max-width: 1400px; }
+  .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .metric { background: #fff; border: 1px solid var(--border); border-top: 4px solid var(--orange); border-radius: 6px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+  .metric-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; font-weight: 700; }
+  .metric-value { font-size: 26px; font-weight: 700; color: var(--text); line-height: 1; }
+  .metric-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .metric.orange .metric-value { color: var(--orange); }
+  .metric.green .metric-value { color: var(--green); }
+  .metric.red .metric-value { color: var(--red); }
+  .metric.blue .metric-value { color: var(--blue); }
+  .metric.purple .metric-value { color: var(--purple); }
+  .alert-box { background: var(--purple-bg); border: 1px solid #ce93d8; border-left: 4px solid var(--purple); border-radius: 6px; padding: 12px 16px; margin-bottom: 14px; }
+  .alert-title { font-size: 12px; font-weight: 700; color: var(--purple); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .alert-items { display: flex; flex-wrap: wrap; gap: 6px; }
+  .alert-item { font-size: 11px; padding: 3px 10px; border-radius: 99px; background: #fff; color: var(--purple); border: 1px solid #ce93d8; font-weight: 600; }
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .filter-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; font-weight: 700; }
+  .filter-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { font-size: 12px; padding: 5px 14px; border-radius: 99px; border: 1.5px solid var(--border2); background: #fff; color: var(--text2); cursor: pointer; transition: all 0.15s; white-space: nowrap; font-family: var(--font); font-weight: 500; }
+  .chip:hover { border-color: var(--orange); color: var(--orange); }
+  .chip.active { border-color: var(--orange); color: #fff; background: var(--orange); }
+  .filter-sep { width: 1px; height: 24px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+  .filter-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .filter-row input, .filter-row select { background: #fff; border: 1.5px solid var(--border); border-radius: 6px; padding: 8px 12px; color: var(--text); font-size: 12px; font-family: var(--font); outline: none; transition: border-color 0.15s; }
+  .filter-row input { flex: 1; min-width: 200px; }
+  .filter-row select { min-width: 160px; }
+  .filter-row input:focus, .filter-row select:focus { border-color: var(--orange); }
+  .tanque-group { margin-bottom: 24px; }
+  .tanque-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tanque-badge { font-size: 12px; font-weight: 700; padding: 4px 14px; border-radius: 99px; background: var(--orange); color: #fff; }
+  .tanque-linha-badge { font-size: 11px; padding: 3px 10px; border-radius: 99px; background: var(--bg2); color: var(--text2); border: 1px solid var(--border); font-weight: 500; }
+  .tanque-count { font-size: 11px; color: var(--text3); }
+  .rct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+  .rct-card { background: #fff; border: 1px solid var(--border); border-top: 3px solid var(--border); border-radius: 6px; padding: 14px; cursor: pointer; transition: all 0.15s; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .rct-card:hover { border-color: var(--orange); box-shadow: 0 2px 8px rgba(255,102,0,0.15); transform: translateY(-1px); }
+  .rct-card.warn { border-top-color: var(--yellow); }
+  .rct-card.ok { border-top-color: var(--green); }
+  .rct-card.vazio { border-top-color: var(--border2); opacity: 0.6; }
+  .rct-card.tem-aguardando { border-top-color: var(--purple); }
+  .rct-tag { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .rct-disp { font-size: 11px; color: var(--text3); margin-bottom: 10px; }
+  .rct-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--text2); margin-top: 4px; }
+  .rct-row span:last-child { color: var(--text); font-weight: 600; }
+  .rct-badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 99px; margin-top: 10px; font-weight: 600; }
+  .badge-ok { color: var(--green); background: var(--green-bg); border: 1px solid #a5d6a7; }
+  .badge-warn { color: var(--yellow); background: var(--yellow-bg); border: 1px solid #ffcc80; }
+  .badge-vazio { color: var(--text3); background: var(--bg2); border: 1px solid var(--border); }
+  .badge-aguardando { color: var(--purple); background: var(--purple-bg); border: 1px solid #ce93d8; }
+  .table-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--border); border-radius: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; padding: 11px 14px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text3); border-bottom: 2px solid var(--orange); white-space: nowrap; font-weight: 700; background: var(--bg2); }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--text); font-size: 12px; white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--orange-light); }
+  .pill { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 99px; font-weight: 600; }
+  .pill-ok { color: var(--green); background: var(--green-bg); border: 1px solid #a5d6a7; }
+  .pill-warn { color: var(--yellow); background: var(--yellow-bg); border: 1px solid #ffcc80; }
+  .pill-aguardando { color: var(--purple); background: var(--purple-bg); border: 1px solid #ce93d8; }
+  .bar-section { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 14px; font-weight: 700; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-label { font-size: 12px; color: var(--text2); width: 80px; text-align: right; flex-shrink: 0; font-weight: 500; }
+  .bar-track { flex: 1; height: 14px; background: var(--bg2); border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; border-radius: 99px; }
+  .bar-count { font-size: 12px; color: var(--text2); width: 28px; font-weight: 600; }
+  .hist-card { background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--orange); border-radius: 6px; padding: 14px 18px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+  .hist-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+  .hist-date { font-size: 12px; color: var(--text3); font-weight: 600; }
+  .hist-rct { font-size: 13px; font-weight: 700; color: var(--orange); }
+  .hist-defeito { display: inline-block; font-size: 11px; padding: 2px 10px; border-radius: 99px; background: var(--red-bg); color: var(--red); border: 1px solid #ef9a9a; font-weight: 600; }
+  .hist-troca { display: flex; align-items: center; gap: 10px; font-size: 12px; margin-top: 6px; }
+  .hist-placa-out { color: var(--red); font-weight: 700; }
+  .hist-arrow { color: var(--text3); }
+  .hist-placa-in { color: var(--green); font-weight: 700; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .empty { text-align: center; padding: 40px; color: var(--text3); font-size: 13px; }
+
+  /* RESPONSIVO MOBILE */
+  @media (max-width: 768px) {
+    .header { height: auto; padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
+    .header-badges { display: none; }
+    .header-title { font-size: 14px; }
+    .header-sub { font-size: 10px; }
+    .logo-box { font-size: 12px; padding: 3px 8px; }
+    .nav { padding: 0 8px; }
+    .nav-tab { padding: 10px 10px; font-size: 11px; letter-spacing: 0; }
+    .main { padding: 12px 12px; }
+    .metrics { grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .metric { padding: 12px; }
+    .metric-value { font-size: 22px; }
+    .metric-label { font-size: 10px; }
+    .filter-bar { padding: 8px 10px; gap: 6px; }
+    .filter-label { font-size: 10px; }
+    .chip { font-size: 11px; padding: 4px 10px; }
+    .filter-sep { display: none; }
+    .filter-row { flex-direction: column; gap: 6px; }
+    .filter-row input, .filter-row select { min-width: 0; width: 100%; }
+    .rct-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .rct-card { padding: 10px; }
+    .rct-tag { font-size: 13px; }
+    .tanque-header { gap: 6px; }
+    .table-wrap { border-radius: 4px; }
+    td, th { padding: 8px 10px; font-size: 11px; }
+    .drawer { width: 100%; right: -100%; }
+    .drawer-metrics { grid-template-columns: repeat(4, 1fr); }
+    .drawer-metric { padding: 10px; }
+    .drawer-metric-value { font-size: 18px; }
+    .bar-section { padding: 12px; }
+    .bar-label { width: 60px; font-size: 11px; }
+    .criticos-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .hist-card { padding: 12px; }
+    .hist-troca { flex-wrap: wrap; gap: 6px; }
+    .alert-box, .warn-box { padding: 10px 12px; }
+  }
+  @media (max-width: 480px) {
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+    .rct-grid { grid-template-columns: 1fr 1fr; }
+    .drawer-metrics { grid-template-columns: repeat(2, 1fr); }
+    .bar-section > div[style*="grid"] { grid-template-columns: 1fr !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo-box">STIHL</div>
+    <div class="header-divider"></div>
+    <div>
+      <div class="header-title">INSTAMAP — Rastreamento de Placas</div>
+      <div class="header-sub">Cromação · Sistema Integrado de Rastreamento Industrial</div>
+    </div>
+  </div>
+  <div class="header-badges">
+    <span class="hbadge" id="badge-total">— placas</span>
+    <span class="hbadge" id="badge-aguardando" style="background:rgba(106,27,154,0.3);border-color:rgba(206,147,216,0.6);">— aguardando reparo</span>
+    <span class="hbadge">160 retificadores</span>
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="nav-tab active" onclick="switchTab('retificadores')">Retificadores</button>
+  <button class="nav-tab" onclick="switchTab('placas')">Placas</button>
+  <button class="nav-tab" onclick="switchTab('recorrencias')">Recorrências</button>
+  <button class="nav-tab" onclick="switchTab('historico')">Histórico de Trocas</button>
+</nav>
+
+<div class="drawer-overlay" id="drawer-overlay" onclick="fecharDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <div>
+      <div class="drawer-tag" id="drawer-tag">—</div>
+      <div class="drawer-sub" id="drawer-sub">—</div>
+    </div>
+    <button class="drawer-close" onclick="fecharDrawer()">✕</button>
+  </div>
+  <div class="drawer-metrics">
+    <div class="drawer-metric"><div class="drawer-metric-label">Total</div><div class="drawer-metric-value" id="drawer-total">—</div></div>
+    <div class="drawer-metric"><div class="drawer-metric-label">Ok</div><div class="drawer-metric-value" style="color:var(--green)" id="drawer-ok">—</div></div>
+    <div class="drawer-metric"><div class="drawer-metric-label">Reparadas</div><div class="drawer-metric-value" style="color:var(--yellow)" id="drawer-rep">—</div></div>
+    <div class="drawer-metric"><div class="drawer-metric-label">Aguardando</div><div class="drawer-metric-value" style="color:var(--purple)" id="drawer-agu">—</div></div>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-section-title">Placas instaladas neste retificador</div>
+    <div id="drawer-placas"></div>
+  </div>
+</div>
+
+<div class="main">
+
+  <div id="alerta-aguardando"></div>
+
+  <div class="metrics">
+    <div class="metric orange"><div class="metric-label">Total placas</div><div class="metric-value" id="m-total">—</div><div class="metric-sub">cadastradas</div></div>
+    <div class="metric blue"><div class="metric-label">Retificadores</div><div class="metric-value">160</div><div class="metric-sub">no sistema</div></div>
+    <div class="metric"><div class="metric-label">Disparo</div><div class="metric-value" id="m-dis">—</div><div class="metric-sub">placas</div></div>
+    <div class="metric"><div class="metric-label">Controle</div><div class="metric-value" id="m-con">—</div><div class="metric-sub">placas</div></div>
+    <div class="metric"><div class="metric-label">Alimentação</div><div class="metric-value" id="m-ali">—</div><div class="metric-sub">placas</div></div>
+    <div class="metric red"><div class="metric-label">Já reparadas</div><div class="metric-value" id="m-rep">—</div><div class="metric-sub">com histórico</div></div>
+    <div class="metric purple"><div class="metric-label">Aguardando</div><div class="metric-value" id="m-agu">—</div><div class="metric-sub">no conserto</div></div>
+    <div class="metric"><div class="metric-label">Trocas</div><div class="metric-value" id="m-trocas">—</div><div class="metric-sub">registradas</div></div>
+  </div>
+
+  <div class="view active" id="view-retificadores">
+    <div class="filter-bar">
+      <span class="filter-label">Linha</span>
+      <div class="filter-chips" id="chips-linha">
+        <button class="chip active" onclick="setLinha('todas')">Todas</button>
+        <button class="chip" onclick="setLinha('Cromo 2')">Cromo 2</button>
+        <button class="chip" onclick="setLinha('Cromo 3A')">Cromo 3A</button>
+        <button class="chip" onclick="setLinha('Cromo 3B')">Cromo 3B</button>
+      </div>
+      <div class="filter-sep"></div>
+      <span class="filter-label">Tanque</span>
+      <div class="filter-chips" id="chips-tanque"></div>
+    </div>
+    <div id="rct-container"></div>
+  </div>
+
+  <div class="view" id="view-placas">
+    <div class="filter-row">
+      <input type="text" id="search-placa" placeholder="Buscar por TAG, modelo, tanque ou retificador..." oninput="filtrarPlacas()">
+      <select id="filter-tipo" onchange="filtrarPlacas()">
+        <option value="">Todos os tipos</option>
+        <option>Placa de Disparo</option>
+        <option>Placa de Controle</option>
+        <option>Placa de Alimentação</option>
+        <option>Placa Analógica Dupla</option>
+        <option>Placa Analógica Simples</option>
+      </select>
+      <select id="filter-linha-placa" onchange="filtrarPlacas()">
+        <option value="">Todas as linhas</option>
+        <option>Cromo 2</option>
+        <option>Cromo 3A</option>
+        <option>Cromo 3B</option>
+        <option value="ESTOQUE CROMO II">Estoque Cromo II</option>
+        <option value="ESTOQUE CROMO III">Estoque Cromo III</option>
+        <option value="ESTOQUE ALMOX CROMO II">Estoque Almox Cromo II</option>
+        <option value="AGUARDANDO">Aguardando reparo</option>
+      </select>
+      <select id="filter-status-placa" onchange="filtrarPlacas()">
+        <option value="">Todos os status</option>
+        <option value="ok">Ok</option>
+        <option value="reparada">Já reparada</option>
+        <option value="aguardando">Aguardando reparo</option>
+      </select>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>TAG</th><th>Modelo</th><th>Tipo</th><th>Linha</th><th>Tanque</th><th>Localização</th><th>Status</th></tr></thead>
+        <tbody id="tbody-placas"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="empty-placas" style="display:none;">Nenhuma placa encontrada</div>
+  </div>
+
+  <div class="view" id="view-recorrencias">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+      <div class="bar-section">
+        <div class="section-title">Placas com histórico de reparo por tipo</div>
+        <div class="bar-row"><div class="bar-label">Disparo</div><div class="bar-track"><div class="bar-fill" id="bar-dis" style="background:var(--orange);width:0%"></div></div><div class="bar-count" id="cnt-dis">—</div></div>
+        <div class="bar-row"><div class="bar-label">Controle</div><div class="bar-track"><div class="bar-fill" id="bar-con" style="background:var(--blue);width:0%"></div></div><div class="bar-count" id="cnt-con">—</div></div>
+        <div class="bar-row"><div class="bar-label">Alimentação</div><div class="bar-track"><div class="bar-fill" id="bar-ali" style="background:var(--green);width:0%"></div></div><div class="bar-count" id="cnt-ali">—</div></div>
+      </div>
+      <div class="bar-section">
+        <div class="section-title">Defeitos mais comuns</div>
+        <div id="bars-defeitos"></div>
+      </div>
+    </div>
+    <div class="section-title" style="margin-bottom:10px;">Placas com histórico de reparo</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>TAG</th><th>Modelo</th><th>Tipo</th><th>Linha</th><th>Tanque</th><th>Localização</th><th>Status</th></tr></thead>
+        <tbody id="tbody-rec"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="view" id="view-historico">
+    <div id="hist-cards"></div>
+    <div class="empty" id="empty-hist" style="display:none;">Nenhuma troca registrada ainda.</div>
+  </div>
+
+</div>
+
+<script>
+const TANQUES_MAP = [
+  {linha:"Cromo 2",tanque:"TAN 112",rcts:["RCT101","RCT102","RCT103","RCT104"]},
+  {linha:"Cromo 2",tanque:"TAN 113",rcts:["RCT105","RCT106","RCT107","RCT108"]},
+  {linha:"Cromo 2",tanque:"TAN 114",rcts:["RCT109","RCT110","RCT111","RCT112"]},
+  {linha:"Cromo 2",tanque:"TAN 115",rcts:["RCT113","RCT114","RCT115","RCT116"]},
+  {linha:"Cromo 2",tanque:"TAN 116",rcts:["RCT117","RCT118","RCT119","RCT120"]},
+  {linha:"Cromo 2",tanque:"TAN 117",rcts:["RCT121","RCT122","RCT123","RCT124"]},
+  {linha:"Cromo 2",tanque:"TAN 118",rcts:["RCT125","RCT126","RCT127","RCT128"]},
+  {linha:"Cromo 2",tanque:"TAN 119",rcts:["RCT129","RCT130","RCT131","RCT132"]},
+  {linha:"Cromo 2",tanque:"TAN 120",rcts:["RCT133","RCT134","RCT135","RCT136"]},
+  {linha:"Cromo 2",tanque:"TAN 121",rcts:["RCT137","RCT138","RCT139","RCT140"]},
+  {linha:"Cromo 2",tanque:"TAN 122",rcts:["RCT141","RCT142","RCT143","RCT144"]},
+  {linha:"Cromo 2",tanque:"TAN 123",rcts:["RCT145","RCT146","RCT147","RCT148"]},
+  {linha:"Cromo 2",tanque:"TAN 124",rcts:["RCT149","RCT150","RCT151","RCT152"]},
+  {linha:"Cromo 2",tanque:"TAN 125",rcts:["RCT153","RCT154","RCT155","RCT156"]},
+  {linha:"Cromo 2",tanque:"TAN 126",rcts:["RCT157","RCT158","RCT159","RCT160"]},
+  {linha:"Cromo 2",tanque:"TAN 127",rcts:["RCT161","RCT162","RCT163","RCT164"]},
+  {linha:"Cromo 3A",tanque:"TAN 113",rcts:["RCT177","RCT176","RCT178","RCT179"]},
+  {linha:"Cromo 3A",tanque:"TAN 114",rcts:["RCT181","RCT180","RCT182","RCT183"]},
+  {linha:"Cromo 3A",tanque:"TAN 115",rcts:["RCT185","RCT184","RCT186","RCT187"]},
+  {linha:"Cromo 3A",tanque:"TAN 116",rcts:["RCT189","RCT188","RCT190","RCT191"]},
+  {linha:"Cromo 3A",tanque:"TAN 117",rcts:["RCT193","RCT192","RCT194","RCT195"]},
+  {linha:"Cromo 3A",tanque:"TAN 118",rcts:["RCT197","RCT196","RCT198","RCT199"]},
+  {linha:"Cromo 3A",tanque:"TAN 119",rcts:["RCT201","RCT200","RCT202","RCT203"]},
+  {linha:"Cromo 3A",tanque:"TAN 120",rcts:["RCT205","RCT204","RCT206","RCT207"]},
+  {linha:"Cromo 3A",tanque:"TAN 121",rcts:["RCT209","RCT208","RCT210","RCT211"]},
+  {linha:"Cromo 3A",tanque:"TAN 122",rcts:["RCT263","RCT264","RCT265","RCT266"]},
+  {linha:"Cromo 3A",tanque:"TAN 123",rcts:["RCT259","RCT260","RCT261","RCT262"]},
+  {linha:"Cromo 3A",tanque:"TAN 124",rcts:["RCT255","RCT256","RCT257","RCT258"]},
+  {linha:"Cromo 3B",tanque:"TAN 213",rcts:["RCT216","RCT217","RCT218","RCT219"]},
+  {linha:"Cromo 3B",tanque:"TAN 214",rcts:["RCT220","RCT221","RCT222","RCT223"]},
+  {linha:"Cromo 3B",tanque:"TAN 215",rcts:["RCT224","RCT225","RCT226","RCT227"]},
+  {linha:"Cromo 3B",tanque:"TAN 216",rcts:["RCT228","RCT229","RCT230","RCT231"]},
+  {linha:"Cromo 3B",tanque:"TAN 217",rcts:["RCT232","RCT233","RCT234","RCT235"]},
+  {linha:"Cromo 3B",tanque:"TAN 218",rcts:["RCT236","RCT237","RCT238","RCT239"]},
+  {linha:"Cromo 3B",tanque:"TAN 219",rcts:["RCT240","RCT241","RCT242","RCT243"]},
+  {linha:"Cromo 3B",tanque:"TAN 220",rcts:["RCT244","RCT245","RCT246","RCT247"]},
+  {linha:"Cromo 3B",tanque:"TAN 221",rcts:["RCT248","RCT249","RCT250","RCT251"]},
+  {linha:"Cromo 3B",tanque:"TAN 222",rcts:["RCT267","RCT268","RCT269","RCT270"]},
+  {linha:"Cromo 3B",tanque:"TAN 223",rcts:["RCT271","RCT272","RCT273","RCT274"]},
+  {linha:"Cromo 3B",tanque:"TAN 224",rcts:["RCT275","RCT276","RCT277","RCT278"]},
+];
+
+const RCT_INFO = {};
+TANQUES_MAP.forEach(t => t.rcts.forEach(r => RCT_INFO[r] = {linha:t.linha, tanque:t.tanque}));
+
+const PLACAS = [
+  {tag:'C3DIS001',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT180',reparada:true},
+  {tag:'C3DIS002',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT180',reparada:true},
+  {tag:'C3DIS003',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT181',reparada:true},
+  {tag:'C3CON001',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT180',reparada:false},
+  {tag:'C3ALI001',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT180',reparada:true},
+  {tag:'C3DIS004',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT181',reparada:false},
+  {tag:'C3CON002',modelo:'MS-DEC 1021-C3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT181',reparada:false},
+  {tag:'C3ALI002',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT181',reparada:false},
+  {tag:'C3DIS007',modelo:'MS-DRIVER 1023 T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT183',reparada:true},
+  {tag:'C3DIS008',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT183',reparada:true},
+  {tag:'C3CON004',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT183',reparada:true},
+  {tag:'C3ALI004',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT183',reparada:true},
+  {tag:'C3DIS005',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT182',reparada:false},
+  {tag:'C3DIS006',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT182',reparada:true},
+  {tag:'C3CON003',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT182',reparada:true},
+  {tag:'C3ALI003',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT182',reparada:true},
+  {tag:'C3DIS015',modelo:'MS- Driver 1023-T5-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT179',reparada:false},
+  {tag:'C3DIS016',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT179',reparada:false},
+  {tag:'C3DIS013',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT178',reparada:false},
+  {tag:'C3DIS014',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT178',reparada:true},
+  {tag:'C3CON007',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT178',reparada:true},
+  {tag:'C3CON008',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT179',reparada:true},
+  {tag:'C3ALI007',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT178',reparada:true},
+  {tag:'C3ALI008',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT179',reparada:false},
+  {tag:'C3DIS012',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT177',reparada:true},
+  {tag:'C3DIS011',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT177',reparada:true},
+  {tag:'C3CON006',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT177',reparada:false},
+  {tag:'C3CON005',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT176',reparada:true},
+  {tag:'C3ALI006',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT177',reparada:true},
+  {tag:'C3ALI005',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT176',reparada:false},
+  {tag:'C3DIS010',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT176',reparada:true},
+  {tag:'C3DIS009',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT176',reparada:true},
+  {tag:'C3DIS042',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT191',reparada:false},
+  {tag:'C3DIS041',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT191',reparada:false},
+  {tag:'C3CON011',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT191',reparada:true},
+  {tag:'C3ALI011',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT191',reparada:false},
+  {tag:'C3DIS017',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT188',reparada:false},
+  {tag:'C3DIS018',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT188',reparada:true},
+  {tag:'C3CON009',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT188',reparada:false},
+  {tag:'C3ALI009',modelo:'C3ALI009',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT188',reparada:false},
+  {tag:'C3DIS019',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT189',reparada:true},
+  {tag:'C3DIS021',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT190',reparada:true},
+  {tag:'C3DIS020',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT189',reparada:true},
+  {tag:'C3DIS022',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT190',reparada:false},
+  {tag:'C3CON010',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT189',reparada:true},
+  {tag:'C3CON012',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT190',reparada:true},
+  {tag:'C3ALI010',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT189',reparada:false},
+  {tag:'C3ALI012',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT190',reparada:false},
+  {tag:'C3DIS025',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT200',reparada:true},
+  {tag:'C3DIS031',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT200',reparada:true},
+  {tag:'C3CON013',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT200',reparada:true},
+  {tag:'C3DIS034',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT199',reparada:false},
+  {tag:'C3DIS038',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT199',reparada:false},
+  {tag:'C3ALI014',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT200',reparada:true},
+  {tag:'C3CON021',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT199',reparada:true},
+  {tag:'C3ALI013',modelo:'MS-ALIM 1028-F2',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT199',reparada:false},
+  {tag:'C3CON016',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT196',reparada:true},
+  {tag:'C3ALI017',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT196',reparada:true},
+  {tag:'C3DIS027',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'AGUARDANDO',reparada:false,aguardando:true},
+  {tag:'C3DIS028',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'AGUARDANDO',reparada:false,aguardando:true},
+  {tag:'C3DIS036',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT197',reparada:true},
+  {tag:'C3DIS033',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT197',reparada:true},
+  {tag:'C3DIS026',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT198',reparada:true},
+  {tag:'C3DIS030',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT198',reparada:true},
+  {tag:'C3CON017',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT197',reparada:true},
+  {tag:'C3CON019',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT198',reparada:true},
+  {tag:'C3DIS039',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT201',reparada:false},
+  {tag:'C3DIS040',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT201',reparada:true},
+  {tag:'C3ALI019',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT197',reparada:true},
+  {tag:'C3CON015',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT201',reparada:true},
+  {tag:'C3ALI015',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT198',reparada:true},
+  {tag:'C3ALI016',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT201',reparada:false},
+  {tag:'C3CON024',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT203',reparada:true},
+  {tag:'C3DIS037',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT203',reparada:true},
+  {tag:'C3DIS032',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT203',reparada:true},
+  {tag:'C3ALI025',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT203',reparada:true},
+  {tag:'C3DIS023',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT202',reparada:false},
+  {tag:'C3DIS024',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT202',reparada:false},
+  {tag:'C3CON020',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT202',reparada:true},
+  {tag:'C3ALI024',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT202',reparada:false},
+  {tag:'C3DIS046',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT187',reparada:true},
+  {tag:'C3DIS045',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT187',reparada:false},
+  {tag:'C3DIS035',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT184',reparada:true},
+  {tag:'C3DIS029',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT184',reparada:true},
+  {tag:'C3CON018',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT187',reparada:false},
+  {tag:'C3CON014',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT184',reparada:true},
+  {tag:'C3ALI023',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT187',reparada:false},
+  {tag:'C3ALI018',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT184',reparada:true},
+  {tag:'C3DIS043',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT186',reparada:true},
+  {tag:'C3DIS047',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT186',reparada:false},
+  {tag:'C3SIS044',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT186',reparada:true},
+  {tag:'C3DIS048',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT185',reparada:true},
+  {tag:'C3CON023',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT186',reparada:true},
+  {tag:'C3CON022',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT185',reparada:true},
+  {tag:'C3ALI022',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT186',reparada:true},
+  {tag:'C3ALI020',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT185',reparada:true},
+  {tag:'C3DIS054',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT207',reparada:true},
+  {tag:'C3DIS053',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT207',reparada:true},
+  {tag:'C3DIS057',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT206',reparada:true},
+  {tag:'C3CON027',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT207',reparada:true},
+  {tag:'C3DIS051',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT206',reparada:true},
+  {tag:'C3ALI027',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT207',reparada:false},
+  {tag:'C3DIS059',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT205',reparada:true},
+  {tag:'C3DIS058',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'AGUARDANDO',reparada:true,aguardando:true},
+  {tag:'C3CON028',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT206',reparada:true},
+  {tag:'C3CON026',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'AGUARDANDO',reparada:true,aguardando:true},
+  {tag:'C3ALI026',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT205',reparada:true},
+  {tag:'C3ALI028',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT206',reparada:true},
+  {tag:'C3ALI021',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT204',reparada:true},
+  {tag:'C3CON025',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT204',reparada:true},
+  {tag:'C3DIS049',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT204',reparada:true},
+  {tag:'C3DIS050',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT204',reparada:true},
+  {tag:'C3DIS079',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT193',reparada:true},
+  {tag:'C3DIS080',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT193',reparada:true},
+  {tag:'C3DIS068',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT192',reparada:false},
+  {tag:'C3DIS072',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT205',reparada:true},
+  {tag:'C3DIS075',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT194',reparada:true},
+  {tag:'C3DIS065',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT192',reparada:false},
+  {tag:'C3CON029',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT193',reparada:true},
+  {tag:'C3CON033',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT192',reparada:true},
+  {tag:'C3ALI029',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT192',reparada:false},
+  {tag:'C3CON041',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT194',reparada:true},
+  {tag:'C3ALI039',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'AGUARDANDO',reparada:true,aguardando:true},
+  {tag:'C3ALI030',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT193',reparada:true},
+  {tag:'C3DIS055',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT195',reparada:true},
+  {tag:'C3DIS056',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT195',reparada:false},
+  {tag:'C3CON032',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT195',reparada:true},
+  {tag:'C3ALI031',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT195',reparada:false},
+  {tag:'C3DIS062',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT209',reparada:true},
+  {tag:'C3DIS069',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT209',reparada:true},
+  {tag:'C3ALI035',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT209',reparada:true},
+  {tag:'C3DIS060',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT211',reparada:false},
+  {tag:'C3DIS052',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT211',reparada:false},
+  {tag:'C3CON038',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT209',reparada:true},
+  {tag:'C3CON030',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT211',reparada:true},
+  {tag:'C3DIS061',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT208',reparada:true},
+  {tag:'C3DIS066',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT208',reparada:true},
+  {tag:'C3ALI033',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT211',reparada:false},
+  {tag:'C3CON031',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT208',reparada:true},
+  {tag:'C3ALI032',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT208',reparada:true},
+  {tag:'C3DIS084',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT210',reparada:true},
+  {tag:'C3DIS071',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT210',reparada:true},
+  {tag:'C3ALI042',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT210',reparada:true},
+  {tag:'C3CON034',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT210',reparada:true},
+  {tag:'C3DIS076',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:false},
+  {tag:'C3DIS082',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3DIS081',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3DIS083',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3DIS073',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3DIS074',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3DIS077',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT205',reparada:true},
+  {tag:'C3DIS088',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3DIS086',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3DIS064',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3DIS063',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3ALI041',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'AGUARDANDO',reparada:true,aguardando:true},
+  {tag:'C3DIS078',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3DIS070',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT194',reparada:true},
+  {tag:'C3DIS067',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:' C3ALI038',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3ALI037',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3ALI043',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3ALI040',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3ALI045',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3ALI044',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3CON050',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3CON062',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3CON044',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3CON052',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3CON065',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3CON056',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3CON049',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3CON045',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'ESTOQUE CROMO III',reparada:false},
+  {tag:'C3CON064',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT205',reparada:true},
+  {tag:'C3CON047',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3CON051',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'AGUARDANDO',reparada:true,aguardando:true},
+  {tag:'C3ALI047',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3ALI046',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3ALI034',modelo:'MS-ALIM 1028-F1',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'ESTOQUE CROMO III',reparada:true},
+  {tag:'C3DIS115',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT217',reparada:false},
+  {tag:'C3DIS147',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT217',reparada:false},
+  {tag:'C3CON077',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT217',reparada:false},
+  {tag:'C3ALI071',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT217',reparada:false},
+  {tag:'C3ALI058',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT221',reparada:true},
+  {tag:'C3ALI100',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT225',reparada:false},
+  {tag:'C3ALI091',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT229',reparada:true},
+  {tag:'C3ALI089',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT233',reparada:false},
+  {tag:'C3ALI063',modelo:'C3ALI063',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT237',reparada:false},
+  {tag:'C3ALI082',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT241',reparada:true},
+  {tag:'C3ALI095',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT245',reparada:true},
+  {tag:'C3ALI074',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT249',reparada:false},
+  {tag:'C3DIS162',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT249',reparada:true},
+  {tag:'C3DIS100',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT249',reparada:true},
+  {tag:'C3DIS113',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT245',reparada:true},
+  {tag:'C3DIS125',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT245',reparada:false},
+  {tag:'C3DIS111',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT241',reparada:false},
+  {tag:'C3DIS128',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT241',reparada:false},
+  {tag:'C3DIS106',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT237',reparada:true},
+  {tag:'C3DIS120',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT237',reparada:true},
+  {tag:'C3DIS148',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT233',reparada:false},
+  {tag:'C3DIS087',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT233',reparada:false},
+  {tag:'C3DIS102',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT229',reparada:false},
+  {tag:'C3DIS139',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT229',reparada:false},
+  {tag:'C3DIS159',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT225',reparada:false},
+  {tag:'C3DIS160',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT225',reparada:true},
+  {tag:'C3DIS144',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT221',reparada:false},
+  {tag:'C3DIS161',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT221',reparada:false},
+  {tag:'C3CON070',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT221',reparada:false},
+  {tag:'C3CON086',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT225',reparada:false},
+  {tag:'C3CON122',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT229',reparada:true},
+  {tag:'C3CON092',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT233',reparada:false},
+  {tag:'C3CON103',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT237',reparada:false},
+  {tag:'C3CON099',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT241',reparada:true},
+  {tag:'C3CON080',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT245',reparada:false},
+  {tag:'C3CON117',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT249',reparada:false},
+  {tag:'C3DIS156',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT219',reparada:true},
+  {tag:'C3DIS157',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT219',reparada:false},
+  {tag:'C3CON046',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT219',reparada:true},
+  {tag:'C3ALI098',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT219',reparada:true},
+  {tag:'C3ALI081',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT223',reparada:false},
+  {tag:'C3CON083',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT223',reparada:false},
+  {tag:'C3DIS107',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT223',reparada:true},
+  {tag:'C3DIS149',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT223',reparada:true},
+  {tag:'C3DIS140',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT227',reparada:true},
+  {tag:'C3DIS095',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT227',reparada:true},
+  {tag:'C3CON102',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT227',reparada:false},
+  {tag:'C3ALI070',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT227',reparada:true},
+  {tag:'C3ALI053',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT231',reparada:false},
+  {tag:'C3CON074',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT231',reparada:false},
+  {tag:'C3DIS118',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT231',reparada:false},
+  {tag:'C3DIS098',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT231',reparada:true},
+  {tag:'C3DIS097',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT235',reparada:false},
+  {tag:'C3SIS158',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT235',reparada:true},
+  {tag:'C3CON119',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT235',reparada:false},
+  {tag:'C3ALI048',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT235',reparada:false},
+  {tag:'C3ALI075',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT239',reparada:false},
+  {tag:'C3CON100',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT239',reparada:true},
+  {tag:'C3DIS167',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT239',reparada:true},
+  {tag:'C3DIS131',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT239',reparada:true},
+  {tag:'C3DIS090',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT243',reparada:true},
+  {tag:'C3DIS137',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT243',reparada:false},
+  {tag:'C3CON104',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT243',reparada:true},
+  {tag:'C3ALI083',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT243',reparada:false},
+  {tag:'C3ALI057',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT247',reparada:false},
+  {tag:'C3DIS117',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT247',reparada:true},
+  {tag:'C3DIS132',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT247',reparada:false},
+  {tag:'C3CON115',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT247',reparada:false},
+  {tag:'C3ALI097',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT251',reparada:false},
+  {tag:'C3CON107',modelo:'MS-DEC 1021-G4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT251',reparada:false},
+  {tag:'C3DIS116',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT251',reparada:false},
+  {tag:'C3DIS166',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT251',reparada:false},
+  {tag:'C3DIS151',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT216',reparada:true},
+  {tag:'C3DIS129',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT216',reparada:true},
+  {tag:'C3CON076',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT216',reparada:true},
+  {tag:'C3ALI090',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT216',reparada:true},
+  {tag:'C3DIS155',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT218',reparada:true},
+  {tag:'C3DIS099',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT218',reparada:true},
+  {tag:'C3CON075',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT218',reparada:true},
+  {tag:'C3ALI080',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT218',reparada:true},
+  {tag:'C3ALI066',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT220',reparada:true},
+  {tag:'C3ALI056',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT222',reparada:true},
+  {tag:'C3CON120',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT220',reparada:true},
+  {tag:'C3CON082',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT222',reparada:true},
+  {tag:'C3DIS119',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT222',reparada:false},
+  {tag:'C3DIS143',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT222',reparada:true},
+  {tag:'C3DIS152',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT220',reparada:true},
+  {tag:'C3DIS105',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT220',reparada:false},
+  {tag:'C3DIS085',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT224',reparada:true},
+  {tag:'C3DIS123',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT224',reparada:false},
+  {tag:'C3DIS091',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT226',reparada:false},
+  {tag:'C3DIS124',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT226',reparada:false},
+  {tag:'C3CON072',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT226',reparada:true},
+  {tag:'C3CON061',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT224',reparada:false},
+  {tag:'C3ALI084',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT224',reparada:true},
+  {tag:'C3ALI079',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT226',reparada:true},
+  {tag:'C3ALI054',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT228',reparada:true},
+  {tag:'C3ALI093',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT230',reparada:true},
+  {tag:'C3CON042',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT228',reparada:false},
+  {tag:'C3CON101',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT230',reparada:false},
+  {tag:'C3DIS135',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT230',reparada:false},
+  {tag:'C3DIS110',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT230',reparada:false},
+  {tag:'C3DIS145',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT228',reparada:true},
+  {tag:'C3DIS104',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT228',reparada:false},
+  {tag:'C3DIS163',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT232',reparada:false},
+  {tag:'C3DIS154',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT232',reparada:true},
+  {tag:'C3DIS165',modelo:'C3DIS165',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT234',reparada:false},
+  {tag:'C3DIS164',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT234',reparada:false},
+  {tag:'C3CON067',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT234',reparada:true},
+  {tag:'C3CON116',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT232',reparada:false},
+  {tag:'C3ALI077',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT232',reparada:false},
+  {tag:'C3ALI078',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT234',reparada:false},
+  {tag:'C3ALI051',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT236',reparada:false},
+  {tag:'C3ALI068',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT238',reparada:false},
+  {tag:'C3CON121',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT238',reparada:false},
+  {tag:'C3CON073',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT236',reparada:false},
+  {tag:'C3DIS108',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT236',reparada:false},
+  {tag:'C3DIS101',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT236',reparada:false},
+  {tag:'C3DIS089',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT238',reparada:true},
+  {tag:'C3DIS136',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT238',reparada:false},
+  {tag:'C3DIS153',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT240',reparada:true},
+  {tag:'C3DIS096',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT240',reparada:false},
+  {tag:'C3DIS121',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT242',reparada:true},
+  {tag:'C3DIS112',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT242',reparada:true},
+  {tag:'C3DIS094',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT244',reparada:false},
+  {tag:'C3DIS126',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT244',reparada:false},
+  {tag:'C3DIS142',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT246',reparada:false},
+  {tag:'C3DIS093',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT246',reparada:false},
+  {tag:'C3DIS127',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT248',reparada:false},
+  {tag:'C3DIS130',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT248',reparada:false},
+  {tag:'C3DIS133',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT250',reparada:false},
+  {tag:'C3DIS134',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT250',reparada:true},
+  {tag:'C3CON054',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT250',reparada:false},
+  {tag:'C3CON118',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT248',reparada:false},
+  {tag:'C3CON055',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT246',reparada:false},
+  {tag:'C3CON109',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT244',reparada:true},
+  {tag:'C3CON039',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT242',reparada:false},
+  {tag:'C3CON112',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT240',reparada:true},
+  {tag:'C3ALI094',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT240',reparada:true},
+  {tag:'C3ALI060',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT242',reparada:true},
+  {tag:'C3ALI061',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT244',reparada:false},
+  {tag:'C3ALI096',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT246',reparada:true},
+  {tag:'C3ALI073',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT248',reparada:false},
+  {tag:'C3ALI099',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT250',reparada:false},
+  {tag:'C3DIS209',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT263',reparada:false},
+  {tag:'C3DIS200',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT263',reparada:true},
+  {tag:'C3DIS175',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT259',reparada:false},
+  {tag:'C3DIS168',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT259',reparada:false},
+  {tag:'C3DIS176',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT255',reparada:true},
+  {tag:'C3DIS179',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT255',reparada:false},
+  {tag:'C3DIS172',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT275',reparada:true},
+  {tag:'C3DIS189',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT275',reparada:true},
+  {tag:'C3DIS171',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT271',reparada:false},
+  {tag:'C3DIS188',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT271',reparada:false},
+  {tag:'C3DIS138',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT267',reparada:false},
+  {tag:'C3DIS183',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT267',reparada:false},
+  {tag:'C3CON192',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT267',reparada:false},
+  {tag:'C3CON191',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT271',reparada:false},
+  {tag:'C3CON159',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT275',reparada:true},
+  {tag:'C3CON194',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT255',reparada:false},
+  {tag:'C3CON084',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT259',reparada:true},
+  {tag:'C3CON132',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT263',reparada:true},
+  {tag:'C3ALI184',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT263',reparada:false},
+  {tag:'C3ALI152',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT259',reparada:false},
+  {tag:'C3ALI197',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT255',reparada:false},
+  {tag:'C3ALI193',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT275',reparada:false},
+  {tag:'C3ALI188',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT271',reparada:false},
+  {tag:'C3ALI129',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT267',reparada:false},
+  {tag:'C3ALI170',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT268',reparada:true},
+  {tag:'C3ALI171',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT269',reparada:false},
+  {tag:'C3ALI191',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT272',reparada:false},
+  {tag:'C3ALI199',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT273',reparada:true},
+  {tag:'C3ALI195',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT276',reparada:false},
+  {tag:'C3ALI172',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT277',reparada:false},
+  {tag:'C3ALI130',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT256',reparada:true},
+  {tag:'C3ALI147',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT257',reparada:false},
+  {tag:'C3ALI169',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT260',reparada:true},
+  {tag:'C3ALI128',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT261',reparada:false},
+  {tag:'C3ALI141',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT264',reparada:true},
+  {tag:'C3ALI138',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT266',reparada:true},
+  {tag:'C3CON058',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT266',reparada:true},
+  {tag:'C3CON210',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT264',reparada:true},
+  {tag:'C3CON162',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT261',reparada:false},
+  {tag:'C3CON097',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT260',reparada:false},
+  {tag:'C3CON204',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT257',reparada:false},
+  {tag:'C3CON134',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT256',reparada:true},
+  {tag:'C3CON133',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT277',reparada:false},
+  {tag:'C3CON179',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT276',reparada:false},
+  {tag:'C3CON183',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT273',reparada:false},
+  {tag:'C3CON189',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT272',reparada:false},
+  {tag:'C3CON184',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT269',reparada:false},
+  {tag:'C3CON145',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT268',reparada:false},
+  {tag:'C3DIS184',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT268',reparada:false},
+  {tag:'C3DIS181',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT268',reparada:true},
+  {tag:'C3DIS173',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT269',reparada:false},
+  {tag:'C3DIS178',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT269',reparada:true},
+  {tag:'C3DIS186',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT272',reparada:false},
+  {tag:'C3DIS196',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT272',reparada:false},
+  {tag:'C3DIS190',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT273',reparada:true},
+  {tag:'C3DIS169',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT273',reparada:false},
+  {tag:'C3DIS180',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT276',reparada:false},
+  {tag:'C3DIS177',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT276',reparada:false},
+  {tag:'C3DIS192',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT277',reparada:false},
+  {tag:'C3DIS109',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT277',reparada:false},
+  {tag:'C3DIS103',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT256',reparada:false},
+  {tag:'C3DIS194',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT256',reparada:false},
+  {tag:'C3DIS195',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT257',reparada:false},
+  {tag:'C3DIS193',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT257',reparada:false},
+  {tag:'C3DIS208',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT260',reparada:false},
+  {tag:'C3DIA210',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT260',reparada:false},
+  {tag:'C3DIS202',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT261',reparada:false},
+  {tag:'C3DIS150',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT261',reparada:false},
+  {tag:'C3DIS198',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT264',reparada:true},
+  {tag:'C3DIS197',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT264',reparada:false},
+  {tag:'C3DIS206',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT266',reparada:false},
+  {tag:'C3DIS191',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT266',reparada:false},
+  {tag:'C3DIS146',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT265',reparada:true},
+  {tag:'C3DIS187',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT265',reparada:true},
+  {tag:'C3CON200',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT265',reparada:true},
+  {tag:'C3ALI177',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT265',reparada:false},
+  {tag:'C3ALI135',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT262',reparada:false},
+  {tag:'C3CON053',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT262',reparada:false},
+  {tag:'C3DIS182',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT262',reparada:false},
+  {tag:'C3DIS174',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT262',reparada:true},
+  {tag:'C3DIS205',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT258',reparada:false},
+  {tag:'C3DIS114',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'RCT258',reparada:false},
+  {tag:'C3CON131',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3A',rct:'RCT258',reparada:false},
+  {tag:'C3ALI133',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3A',rct:'RCT258',reparada:false},
+  {tag:'C3ALI122',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT278',reparada:false},
+  {tag:'C3CON154',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT278',reparada:false},
+  {tag:'C3DIS203',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT278',reparada:false},
+  {tag:'C3DIS122',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT278',reparada:false},
+  {tag:'C3DIS207',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT274',reparada:false},
+  {tag:'C3DIS185',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT274',reparada:true},
+  {tag:'C3DIS199',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT270',reparada:false},
+  {tag:'C3DIS170',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 3B',rct:'RCT270',reparada:true},
+  {tag:'C3CON111',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT274',reparada:false},
+  {tag:'C3CON037',modelo:'MS-DEC 1021-G4',tipo:'Placa de Controle',linha:'Cromo 3B',rct:'RCT270',reparada:false},
+  {tag:'C3ALI120',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT270',reparada:true},
+  {tag:'C3ALI182',modelo:'MS-ALIM 1028-F4',tipo:'Placa de Alimentação',linha:'Cromo 3B',rct:'RCT274',reparada:true},
+  {tag:'C3DIS201',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'Conserto externo',reparada:true},
+  {tag:'C3DIS092',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 3A',rct:'Conserto externo',reparada:true},
+  {tag:'C2CON031',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'Conserto externo',reparada:true},
+  {tag:'C2CON038',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'Conserto externo',reparada:true},
+  {tag:'C2CON002',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'Conserto externo',reparada:true},
+  {tag:'C2DIS002',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'Conserto externo',reparada:true},
+  {tag:'C2DI009',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'Conserto externo',reparada:true},
+  {tag:'C2DIS015',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'Conserto externo',reparada:true},
+  {tag:'C2DIS114',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT102',reparada:false},
+  {tag:'C2DIS091',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT102',reparada:false},
+  {tag:'C2AGD128',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT102',reparada:true},
+  {tag:'C2AGS064',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT102',reparada:true},
+  {tag:'C2DIS121',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT101',reparada:false},
+  {tag:'C2CON005',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT102',reparada:true},
+  {tag:'C2DIS126',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT101',reparada:false},
+  {tag:'C2ALI039',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT102',reparada:true},
+  {tag:'C2ALI078',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT101',reparada:false},
+  {tag:'C2AGD108',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT103',reparada:true},
+  {tag:'C2AGS083',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT103',reparada:true},
+  {tag:'C2CON007',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT101',reparada:false},
+  {tag:'C2CON039',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT103',reparada:true},
+  {tag:'C2ALI051',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT103',reparada:true},
+  {tag:'C2DIS050',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT103',reparada:false},
+  {tag:'C2AGD124',modelo:'MS-REC 1024-B ',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT101',reparada:false},
+  {tag:'C2DIS113',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT103',reparada:true},
+  {tag:'C2AGS042',modelo:'MS-REC 1024-B ',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT101',reparada:false},
+  {tag:'C2DIS119',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT104',reparada:false},
+  {tag:'C2DIS090',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT104',reparada:true},
+  {tag:'C2AGD119',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT104',reparada:false},
+  {tag:'C2AGS053',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT104',reparada:true},
+  {tag:'C2CON013',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT104',reparada:true},
+  {tag:'C2ALI007',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT104',reparada:true},
+  {tag:'C2DIS084',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT142',reparada:true},
+  {tag:'C2DIS112',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT142',reparada:true},
+  {tag:'C2AGD101',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT142',reparada:false},
+  {tag:'C2AGS075',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT142',reparada:false},
+  {tag:'C2CON023',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT142',reparada:false},
+  {tag:'C2ALI013',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT142',reparada:true},
+  {tag:'C2ALI040',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT143',reparada:true},
+  {tag:'C2DIS116',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT143',reparada:false},
+  {tag:'C2DIS075',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT143',reparada:true},
+  {tag:'C2CON029',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT143',reparada:true},
+  {tag:'C2CON57',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT147',reparada:false},
+  {tag:'C2DIS109',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT147',reparada:true},
+  {tag:'C2DIS061',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT147',reparada:false},
+  {tag:'C2ALI028',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT147',reparada:true},
+  {tag:'C2AGD173',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT147',reparada:true},
+  {tag:'C2AGS054',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT147',reparada:true},
+  {tag:'C2AGD131',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT146',reparada:false},
+  {tag:'C2AGS078',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT146',reparada:true},
+  {tag:'C2CON56',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT146',reparada:true},
+  {tag:'C2ALI045',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT146',reparada:false},
+  {tag:'C2DIS003',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT146',reparada:false},
+  {tag:'C2DIS011',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT146',reparada:true},
+  {tag:'C2DIS115',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT144',reparada:false},
+  {tag:'C2DIS097',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT144',reparada:false},
+  {tag:'C2AGD107',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT144',reparada:true},
+  {tag:'C2AGS034',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT144',reparada:true},
+  {tag:'C2CON010',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT144',reparada:false},
+  {tag:'C2ALI032',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT144',reparada:true},
+  {tag:'C2DIS012',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT148',reparada:true},
+  {tag:'C2DIS071',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT148',reparada:true},
+  {tag:'C2AGS026',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT148',reparada:false},
+  {tag:'C2CON021',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT148',reparada:true},
+  {tag:'C2ALI030',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT148',reparada:true},
+  {tag:'C2DIS004',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT160',reparada:true},
+  {tag:'C2DIS055',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT160',reparada:true},
+  {tag:'C2AGD116',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT160',reparada:true},
+  {tag:'C2AGS048',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT160',reparada:true},
+  {tag:'C2CON80',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT160',reparada:false},
+  {tag:'C2ALI022',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT160',reparada:false},
+  {tag:'C2DIS089',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT141',reparada:false},
+  {tag:'C2DIS072',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT141',reparada:true},
+  {tag:'C2AGD129',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT141',reparada:true},
+  {tag:'C2AGS030',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT141',reparada:true},
+  {tag:'C2CON54',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT141',reparada:true},
+  {tag:'C2ALI047',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT141',reparada:true},
+  {tag:'C2DIS107',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT145',reparada:false},
+  {tag:'C2DIS092',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT145',reparada:true},
+  {tag:'C2AGD171',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT145',reparada:true},
+  {tag:'C2AGS082',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT145',reparada:true},
+  {tag:'C2CON84',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT145',reparada:true},
+  {tag:'C2ALI012',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT145',reparada:true},
+  {tag:'C2DIS087',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT157',reparada:true},
+  {tag:'C2DIS007',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT157',reparada:true},
+  {tag:'C2AGD068',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT157',reparada:true},
+  {tag:'C2AGS071',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT157',reparada:true},
+  {tag:'C2CON61',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT157',reparada:true},
+  {tag:'C2ALI031',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT157',reparada:true},
+  {tag:'C2DIS020',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT150',reparada:false},
+  {tag:'C2DIS034',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT150',reparada:true},
+  {tag:'C2DIS001',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT151',reparada:true},
+  {tag:'C2DIS064',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT151',reparada:true},
+  {tag:'C2AGD095',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT151',reparada:false},
+  {tag:'C2AGS084',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT151',reparada:true},
+  {tag:'C2AGD114',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT150',reparada:true},
+  {tag:'C2AGS057',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT150',reparada:true},
+  {tag:'C2CON062',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT150',reparada:false},
+  {tag:'C2CON011',modelo:'C2CON062',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT151',reparada:true},
+  {tag:'C2ALI018',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT151',reparada:true},
+  {tag:'C2ALI027',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT150',reparada:true},
+  {tag:'C2DIS062',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT159',reparada:true},
+  {tag:'C2DIS056',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT159',reparada:true},
+  {tag:'C2DIS111',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT158',reparada:true},
+  {tag:'C2DIS031',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT158',reparada:true},
+  {tag:'C2AGD118',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT159',reparada:true},
+  {tag:'C2AGD051',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT158',reparada:true},
+  {tag:'C2AGS005',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT159',reparada:true},
+  {tag:'C2AGD073',modelo:'MS-REC 1024-B SIMPLEZ',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT158',reparada:true},
+  {tag:'C2CON083',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT158',reparada:true},
+  {tag:'C2CON69',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT159',reparada:true},
+  {tag:'C2ALI036',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT159',reparada:true},
+  {tag:'C2ALI021',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT158',reparada:true},
+  {tag:'C2DIS026',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT117',reparada:true},
+  {tag:'C2DIS093',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT117',reparada:true},
+  {tag:'C2AGD110',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT117',reparada:true},
+  {tag:'C2AGS055',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT117',reparada:true},
+  {tag:'C2DIS076',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2DIS059',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2CON45',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT117',reparada:true},
+  {tag:'C2DIS006',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2ALI048',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT117',reparada:true},
+  {tag:'C2ALI053',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT118',reparada:true},
+  {tag:'C2ALI014',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT119',reparada:false},
+  {tag:'C2CON55',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT119',reparada:true},
+  {tag:'C2CON034',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT118',reparada:true},
+  {tag:'C3AGD043',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT118',reparada:true},
+  {tag:'C2AGD066',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT119',reparada:true},
+  {tag:'C2AGS014',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT119',reparada:true},
+  {tag:'C2AGA074',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT118',reparada:true},
+  {tag:'C2DIS014',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT118',reparada:true},
+  {tag:'C2DIS098',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT119',reparada:false},
+  {tag:'C2DIS042',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT119',reparada:true},
+  {tag:'C2DIS077',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT118',reparada:true},
+  {tag:'C2DIS019',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT120',reparada:true},
+  {tag:'C2DIS024',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT120',reparada:true},
+  {tag:'C2AGD086',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT120',reparada:true},
+  {tag:'C2AGS032',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT120',reparada:true},
+  {tag:'C2CON77',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT120',reparada:true},
+  {tag:'C2ALI024',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT120',reparada:true},
+  {tag:'C2ALI052',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT132',reparada:true},
+  {tag:'C2CON82',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT132',reparada:true},
+  {tag:'C2AGD080',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT132',reparada:true},
+  {tag:'C2AGS077',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT132',reparada:true},
+  {tag:'C2DIS094',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT132',reparada:true},
+  {tag:'C2DIS010',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT132',reparada:true},
+  {tag:'C2DIS030',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT152',reparada:true},
+  {tag:'C2DIS005',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT152',reparada:true},
+  {tag:'C2AGD104',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT152',reparada:true},
+  {tag:'C2AGS015',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT152',reparada:true},
+  {tag:'C2CON73',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT152',reparada:true},
+  {tag:'C2ALI035',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT152',reparada:true},
+  {tag:'C2DIS052',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT129',reparada:true},
+  {tag:'C2DIS017',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT129',reparada:true},
+  {tag:'C2AGD023',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT129',reparada:true},
+  {tag:'C2AGS081',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT129',reparada:true},
+  {tag:'C2CON035',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT129',reparada:true},
+  {tag:'C2ALI046',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT129',reparada:true},
+  {tag:'C2ALI033',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT162',reparada:true},
+  {tag:'C2ALI038',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT163',reparada:true},
+  {tag:'C2AGD085',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT162',reparada:true},
+  {tag:'C2AGS072',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT162',reparada:false},
+  {tag:'C2AGD088',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT143',reparada:true},
+  {tag:'C2AGS079',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT143',reparada:true},
+  {tag:'C2AGD127',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT148',reparada:true},
+  {tag:'C2CON114',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2ALI156',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2ALI086',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2CON112',modelo:'MS-DEC 1021- G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2CON122',modelo:'MS-DEC 1021- G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2ALI143',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2CON115',modelo:'MS-DEC 1021- G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2CON120',modelo:'MS-DEC 1021- G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2ALI102',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2DIS070',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2DIS185',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2DIS095',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE',reparada:true},
+  {tag:'C2DIS202',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2DIS175',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2DIS199',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2DIS210',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2DIS194',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2DIS016',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT130',reparada:true},
+  {tag:'C2DIS065',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT130',reparada:true},
+  {tag:'C2CON017',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGD042',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT130',reparada:true},
+  {tag:'C2DIS178',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2AGS070',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT130',reparada:true},
+  {tag:'C2CON53',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT130',reparada:true},
+  {tag:'C2DIS176',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2ALI083',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT130',reparada:true},
+  {tag:'C2DIS140',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2ALI041',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT131',reparada:true},
+  {tag:'C2DIS189',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2CON032',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT131',reparada:true},
+  {tag:'C2DIS105',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2AGD093',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT131',reparada:true},
+  {tag:'C2AGD209',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2AGS080',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT131',reparada:false},
+  {tag:'C2DIS060',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT131',reparada:true},
+  {tag:'C2DIS053',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT131',reparada:false},
+  {tag:'C2AGS022',modelo:'MS-REC 1024-C',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2AGS012',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2AGS037',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2DIS047',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT149',reparada:true},
+  {tag:'C2AGS059',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2DIS038',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT149',reparada:true},
+  {tag:'C2AGD090',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT149',reparada:true},
+  {tag:'C2AGS045',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2AGS033',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGS051',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT149',reparada:true},
+  {tag:'C2AGS076',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2CON067',modelo:'MS-REC 1024-B',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT149',reparada:true},
+  {tag:'C2AGS036',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2ALI066',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT149',reparada:true},
+  {tag:'C2AGS041',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGS046',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2AGS025',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGS018',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2AGD199',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGD150',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGD174',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGS210',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGD146',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGD208',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2AGD200',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGD176',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2AGD184',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGD196',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2ALI154',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2ALI077',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2ALI144',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2ALI199',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2CON121',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT124',reparada:false},
+  {tag:'C2ALI084',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT124',reparada:false},
+  {tag:'C2AGS043',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2DIS054',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT124',reparada:false},
+  {tag:'C2AGS010',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2DIS134',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT124',reparada:true},
+  {tag:'C2AGS009',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2AGD141',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT124',reparada:true},
+  {tag:'C2AGS013',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT124',reparada:false},
+  {tag:'C2AGS023',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGS004',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:false},
+  {tag:'C2AGS001',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGS007',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2DIS170',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT122',reparada:false},
+  {tag:'C2DIS187',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT122',reparada:false},
+  {tag:'C2DIS066',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT123',reparada:false},
+  {tag:'C2DIS044',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT123',reparada:false},
+  {tag:'C2AGD154',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT122',reparada:false},
+  {tag:'C2DIS206',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGD205',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT123',reparada:false},
+  {tag:'C2DIS129',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2AGS019',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT123',reparada:false},
+  {tag:'C2AGS028',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT122',reparada:false},
+  {tag:'C2DIS086',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2CON116',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT122',reparada:false},
+  {tag:'C2DIS164',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2CON194',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT123',reparada:false},
+  {tag:'C2DIS192',modelo:'MS-DRIVER 1023-T5 V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE CROMO II',reparada:true},
+  {tag:'C2ALI114',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT123',reparada:false},
+  {tag:'C2ALI196',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT122',reparada:true},
+  {tag:'C2DIS122',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT121',reparada:true},
+  {tag:'C2DIS196',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT121',reparada:true},
+  {tag:'C2AGD136',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT121',reparada:false},
+  {tag:'C2AGA038',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT121',reparada:true},
+  {tag:'C2CON204',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT121',reparada:true},
+  {tag:'C2ALI054',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT121',reparada:false},
+  {tag:'C2DIS110',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT105',reparada:true},
+  {tag:'C2DIS169',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT105',reparada:false},
+  {tag:'C2DIS161',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT109',reparada:false},
+  {tag:'C2DIS203',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT109',reparada:false},
+  {tag:'C2DIS204',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT113',reparada:false},
+  {tag:'C2DIS081',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT113',reparada:true},
+  {tag:'C2AGD195',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT105',reparada:true},
+  {tag:'C2AGS044',modelo:'MS-REC 1024-B SIMPLES ',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT105',reparada:true},
+  {tag:'C2AGD191',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT109',reparada:false},
+  {tag:'C2AGS047',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT109',reparada:false},
+  {tag:'C2AGD189',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT113',reparada:true},
+  {tag:'C2AGS040',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT113',reparada:true},
+  {tag:'C2CON201',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT113',reparada:false},
+  {tag:'C2ALI005',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT113',reparada:true},
+  {tag:'C2ALI016',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT109',reparada:false},
+  {tag:'C2ALI112',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT105',reparada:false},
+  {tag:'C2CON108',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT109',reparada:true},
+  {tag:'C2CON206',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT105',reparada:false},
+  {tag:'C2DIS177',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT106',reparada:true},
+  {tag:'C2DIS143',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT106',reparada:true},
+  {tag:'C2DIS197',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT107',reparada:false},
+  {tag:'C2DIS074',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT107',reparada:true},
+  {tag:'C2AGD177',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT106',reparada:true},
+  {tag:'C2AGD180',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT107',reparada:false},
+  {tag:'C2AGS003',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT106',reparada:false},
+  {tag:'C2AGS052',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT107',reparada:false},
+  {tag:'C2CON184',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT106',reparada:false},
+  {tag:'C2CON042',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT107',reparada:false},
+  {tag:'C2ALI187',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT107',reparada:false},
+  {tag:'C2ALI210',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT106',reparada:false},
+  {tag:'C2ALI200',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT110',reparada:true},
+  {tag:'C2ALI095',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT111',reparada:true},
+  {tag:'C2DIS198',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT108',reparada:false},
+  {tag:'C2ALI201',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT114',reparada:true},
+  {tag:'C2DIS191',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT108',reparada:false},
+  {tag:'C2ALI205',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT115',reparada:true},
+  {tag:'C2AGD082',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT108',reparada:false},
+  {tag:'C2DIS151',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT111',reparada:false},
+  {tag:'C2DIS200',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT111',reparada:true},
+  {tag:'C2DIS048',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT110',reparada:false},
+  {tag:'C2AGS020',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT108',reparada:true},
+  {tag:'C2CON086',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT108',reparada:false},
+  {tag:'C2DIS205',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT114',reparada:true},
+  {tag:'C2ALI037',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT108',reparada:true},
+  {tag:'C2DIS136',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT110',reparada:false},
+  {tag:'C2DIS035',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT115',reparada:false},
+  {tag:'C2DIS146',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT112',reparada:false},
+  {tag:'C2DIS069',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT115',reparada:false},
+  {tag:'C2DIS159',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT112',reparada:false},
+  {tag:'C2DIS033',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT114',reparada:true},
+  {tag:'C2AGD149',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT112',reparada:false},
+  {tag:'C2AGD156',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT111',reparada:false},
+  {tag:'C2AGD096',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT110',reparada:false},
+  {tag:'C2AGS027',modelo:'MS-REC 1024-C',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT112',reparada:false},
+  {tag:'C2AGD143',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT114',reparada:false},
+  {tag:'C2CON191',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT112',reparada:false},
+  {tag:'C2AGD160',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT115',reparada:true},
+  {tag:'C2ALI189',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT112',reparada:true},
+  {tag:'C2AGS056',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT115',reparada:true},
+  {tag:'C2AGS058',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT114',reparada:true},
+  {tag:'C2CON093',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT116',reparada:false},
+  {tag:'C2AGS050',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT110',reparada:false},
+  {tag:'C2DIS147',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT116',reparada:false},
+  {tag:'C2AGS011',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT111',reparada:false},
+  {tag:'C2DIS040',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT116',reparada:false},
+  {tag:'C2CON195',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT111',reparada:true},
+  {tag:'C2CON165',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT110',reparada:true},
+  {tag:'C2AGD084',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT116',reparada:true},
+  {tag:'C2CON109',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT114',reparada:true},
+  {tag:'C2ALI195',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT116',reparada:false},
+  {tag:'C2CON196',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT115',reparada:false},
+  {tag:'C2AGS061',modelo:'MS-REC 1024-B ',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT116',reparada:false},
+  {tag:'C2DIS027',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT125',reparada:false},
+  {tag:'C2DIS021',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT125',reparada:true},
+  {tag:'C2AGD151',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT125',reparada:true},
+  {tag:'C2AGS060',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT125',reparada:false},
+  {tag:'C2CON189',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT125',reparada:false},
+  {tag:'C2ALI207',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT125',reparada:true},
+  {tag:'C2ALI121',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT126',reparada:false},
+  {tag:'C2ALI208',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT127',reparada:false},
+  {tag:'C2DIS154',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT126',reparada:false},
+  {tag:'C2ALI197',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT128',reparada:true},
+  {tag:'C2DIS148',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT126',reparada:true},
+  {tag:'C2DIS079',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT127',reparada:false},
+  {tag:'C2AGD201',modelo:'MS-REC 1024-B ',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT128',reparada:false},
+  {tag:'C2DIS099',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT127',reparada:true},
+  {tag:'C2AGS002',modelo:'MS-REC 1024-B ',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT128',reparada:true},
+  {tag:'C2AGD113',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT127',reparada:false},
+  {tag:'C2AGD142',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT126',reparada:false},
+  {tag:'C2CON090',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT128',reparada:false},
+  {tag:'C2AGS049',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT126',reparada:true},
+  {tag:'C2AGA031',modelo:'MS-REC 1024-C SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT127',reparada:true},
+  {tag:'C2DIS174',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT128',reparada:false},
+  {tag:'C2DIS103',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT128',reparada:true},
+  {tag:'C2CON026',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT127',reparada:false},
+  {tag:'C2CON203',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT126',reparada:true},
+  {tag:'C2DIS096',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT134',reparada:false},
+  {tag:'C2DIS123',modelo:'MS-3205-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT134',reparada:false},
+  {tag:'C2DIS025',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT135',reparada:false},
+  {tag:'C2DIS167',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT135',reparada:false},
+  {tag:'C2AGD134',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT135',reparada:false},
+  {tag:'C2AGS065',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT135',reparada:false},
+  {tag:'C2AGD206',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT134',reparada:true},
+  {tag:'C2AGS021',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT134',reparada:false},
+  {tag:'C2CON193',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT134',reparada:false},
+  {tag:'C2CON164',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT135',reparada:false},
+  {tag:'C2ALI179',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT135',reparada:false},
+  {tag:'C2ALI166',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT134',reparada:false},
+  {tag:'C2ALI203',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT133',reparada:true},
+  {tag:'C2CON040',modelo:'MS-DEC 1021-G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT133',reparada:false},
+  {tag:'C2AGD152',modelo:'MS-REC 1024-C DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT133',reparada:false},
+  {tag:'C2AGS006',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT133',reparada:false},
+  {tag:'C2DIS104',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT133',reparada:false},
+  {tag:'C2DIS106',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT133',reparada:true},
+  {tag:'C2DIS032',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT136',reparada:false},
+  {tag:'C2DIS018',modelo:'MS-DRIVER 1023-C2',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT136',reparada:false},
+  {tag:'C2AGD175',modelo:'MS-REC 1024-B DUPLA',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT136',reparada:true},
+  {tag:'C2AGS062',modelo:'MS-REC 1024-B SIMPLES',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT136',reparada:true},
+  {tag:'C2CON70',modelo:'MS-DEC 1021-G',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT136',reparada:true},
+  {tag:'C2ALI206',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT136',reparada:true},
+  {tag:'C2DIS008',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT140',reparada:false},
+  {tag:'C2DIS150',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT140',reparada:true},
+  {tag:'C2AGS067',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT140',reparada:false},
+  {tag:'C2AGD162',modelo:'MS-REC 1024-C',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT140',reparada:false},
+  {tag:'C2CON66',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT140',reparada:false},
+  {tag:'C2ALI161',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT140',reparada:false},
+  {tag:'C2DIS193',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT156',reparada:true},
+  {tag:'C2DIS155',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT156',reparada:false},
+  {tag:'C2AGD094',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT156',reparada:false},
+  {tag:'C2AGS066',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT156',reparada:false},
+  {tag:'C2CON202',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT156',reparada:false},
+  {tag:'C2ALI194',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT156',reparada:false},
+  {tag:'C2DIS100',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT155',reparada:false},
+  {tag:'C2DIS168',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT155',reparada:false},
+  {tag:'C2AGD179',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT155',reparada:false},
+  {tag:'C2AGS035',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT155',reparada:false},
+  {tag:'C2CON037',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT155',reparada:false},
+  {tag:'C2ALI209',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT155',reparada:false},
+  {tag:'C2DIS173',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT154',reparada:false},
+  {tag:'C2DIS045',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT154',reparada:false},
+  {tag:'C2AGD019',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT154 ',reparada:false},
+  {tag:'C2AGS039',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT154',reparada:true},
+  {tag:'C2CON150',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCat154',reparada:false},
+  {tag:'C2ALI204',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT154',reparada:false},
+  {tag:'C2DIS037',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT139',reparada:false},
+  {tag:'C2DIS127',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT139',reparada:false},
+  {tag:'C2AGD197',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT139',reparada:false},
+  {tag:'C2AGS063',modelo:'MS-REC 1024-C',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT',reparada:false},
+  {tag:'C2CON095',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT139',reparada:false},
+  {tag:'C2ALI011',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT139',reparada:false},
+  {tag:'C2DIS043',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT138',reparada:false},
+  {tag:'C2DIS141',modelo:'MS-3206-V01',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT138',reparada:false},
+  {tag:'C2AGD135',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT138',reparada:false},
+  {tag:'C2AGS017',modelo:'MS-REC 1024-C',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RTC138',reparada:false},
+  {tag:'C2CON44',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT138',reparada:false},
+  {tag:'C2ALI191',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT138',reparada:false},
+  {tag:'C2ALI152',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT137',reparada:false},
+  {tag:'C2CON111',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT137',reparada:false},
+  {tag:'C2AGD081',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT137',reparada:false},
+  {tag:'C2AGS016',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT137',reparada:false},
+  {tag:'C2DIS073',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT137',reparada:false},
+  {tag:'C2DIS208',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT137',reparada:false},
+  {tag:'C2DIS209',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT153',reparada:true},
+  {tag:'C2DIS120',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'RCT153',reparada:false},
+  {tag:'C2AGD204',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'RCT153',reparada:false},
+  {tag:'C2AGS024',modelo:'MS-REC 1024-B',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'RCT153',reparada:false},
+  {tag:'C2CON63',modelo:'MS-DEC 1021- G3',tipo:'Placa de Controle',linha:'Cromo 2',rct:'RCT153',reparada:false},
+  {tag:'C2ALI184',modelo:'MS-ALIM 1028-G1',tipo:'Placa de Alimentação',linha:'Cromo 2',rct:'RCT153',reparada:true},
+  {tag:'C2AGS008',modelo:'MS-REC 1024-C',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE ALMOX CROMO II',reparada:false},
+  {tag:'C2AGS069',modelo:'MS-REC 1024-C',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE ALMOX CROMO II',reparada:true},
+  {tag:'C2AGS068',modelo:'MS-REC 1024-C',tipo:'Placa Analógica Simples',linha:'Cromo 2',rct:'ESTOQUE ALMOX CROMO II',reparada:true},
+  {tag:'C2AGD147',modelo:'MS-REC 1024-C',tipo:'Placa Analógica Dupla',linha:'Cromo 2',rct:'ESTOQUE ALMOX CROMO II',reparada:false},
+  {tag:'C2DIS028',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE ALMOX CROMO II',reparada:true},
+  {tag:'C2DIS036',modelo:'MS-DRIVER 1023-C2 ',tipo:'Placa de Disparo',linha:'Cromo 2',rct:'ESTOQUE ALMOX CROMO II',reparada:true}
+];
+
+const CALS = [
+  {rct:'RCT101',linha:'Cromo 2',tanque:'TAN 112',data:'16/04/2026',validade:'16/04/2027',dias:351,motivo:'Outros',c_des:1200.0,c_tc:1250.0,desvio_pct:4.17,precisa:true,c500:501.0,c1000:1002.0,c1500:1501.0,c1800:1801.0,c_nom:1201.0,freq:0.15,corrente_max:2500},
+  {rct:'RCT102',linha:'Cromo 2',tanque:'TAN 112',data:'08/09/2025',validade:'08/09/2026',dias:131,motivo:'Programada',c_des:1250.0,c_tc:1257.0,desvio_pct:0.56,precisa:true,c500:505.0,c1000:1004.0,c1500:1507.0,c1800:1800.0,c_nom:1250.0,freq:0.1495,corrente_max:2500},
+  {rct:'RCT103',linha:'Cromo 2',tanque:'TAN 112',data:'08/09/2025',validade:'08/09/2026',dias:131,motivo:'Programada',c_des:1664.0,c_tc:1650.0,desvio_pct:0.84,precisa:true,c500:502.0,c1000:1002.0,c1500:1503.0,c1800:1800.0,c_nom:1664.0,freq:0.1488,corrente_max:2500},
+  {rct:'RCT104',linha:'Cromo 2',tanque:'TAN 112',data:'08/09/2025',validade:'08/09/2026',dias:131,motivo:'Programada',c_des:1664.0,c_tc:1660.0,desvio_pct:0.24,precisa:true,c500:498.0,c1000:1006.0,c1500:1510.0,c1800:1800.0,c_nom:1664.0,freq:0.1503,corrente_max:2500},
+  {rct:'RCT105',linha:'Cromo 2',tanque:'TAN 113',data:'16/09/2025',validade:'16/09/2026',dias:139,motivo:'Programada',c_des:1248.0,c_tc:1254.0,desvio_pct:0.48,precisa:true,c500:502.0,c1000:1004.0,c1500:1508.0,c1800:1800.0,c_nom:1248.0,freq:0.1491,corrente_max:2500},
+  {rct:'RCT106',linha:'Cromo 2',tanque:'TAN 113',data:'09/09/2025',validade:'09/09/2026',dias:132,motivo:'Programada',c_des:1662.0,c_tc:1680.0,desvio_pct:1.08,precisa:true,c500:500.0,c1000:1002.0,c1500:1506.0,c1800:1800.0,c_nom:1662.0,freq:0.1516,corrente_max:2500},
+  {rct:'RCT107',linha:'Cromo 2',tanque:'TAN 113',data:'09/09/2025',validade:'09/09/2026',dias:132,motivo:'Programada',c_des:1663.0,c_tc:1701.0,desvio_pct:2.29,precisa:true,c500:497.0,c1000:1004.0,c1500:1506.0,c1800:1800.0,c_nom:1663.0,freq:0.1484,corrente_max:2500},
+  {rct:'RCT108',linha:'Cromo 2',tanque:'TAN 113',data:'09/09/2025',validade:'09/09/2026',dias:132,motivo:'Programada',c_des:1664.0,c_tc:1663.0,desvio_pct:0.06,precisa:true,c500:501.0,c1000:992.0,c1500:1497.0,c1800:1800.0,c_nom:1664.0,freq:0.1511,corrente_max:2500},
+  {rct:'RCT109',linha:'Cromo 2',tanque:'TAN 114',data:'09/09/2025',validade:'09/09/2026',dias:132,motivo:'Programada',c_des:1048.0,c_tc:1050.0,desvio_pct:0.19,precisa:true,c500:500.0,c1000:1002.0,c1500:1508.0,c1800:1800.0,c_nom:1048.0,freq:0.1497,corrente_max:2500},
+  {rct:'RCT110',linha:'Cromo 2',tanque:'TAN 114',data:'09/09/2025',validade:'09/09/2026',dias:132,motivo:'Programada',c_des:1391.0,c_tc:1397.0,desvio_pct:0.43,precisa:true,c500:500.0,c1000:1001.0,c1500:1506.0,c1800:1800.0,c_nom:1391.0,freq:0.149,corrente_max:2500},
+  {rct:'RCT111',linha:'Cromo 2',tanque:'TAN 114',data:'09/09/2025',validade:'09/09/2026',dias:132,motivo:'Programada',c_des:1392.0,c_tc:1376.0,desvio_pct:1.15,precisa:true,c500:500.0,c1000:995.0,c1500:1497.0,c1800:1800.0,c_nom:1392.0,freq:0.1505,corrente_max:2500},
+  {rct:'RCT112',linha:'Cromo 2',tanque:'TAN 114',data:'09/09/2025',validade:'09/09/2026',dias:132,motivo:'Programada',c_des:1392.0,c_tc:1387.0,desvio_pct:0.36,precisa:true,c500:498.0,c1000:993.0,c1500:1492.0,c1800:1800.0,c_nom:1392.0,freq:0.1486,corrente_max:2500},
+  {rct:'RCT117',linha:'Cromo 2',tanque:'TAN 116',data:'19/08/2025',validade:'19/08/2026',dias:111,motivo:'Programada',c_des:948.0,c_tc:930.0,desvio_pct:1.9,precisa:true,c500:500.0,c1000:1002.0,c1500:1499.0,c1800:1800.0,c_nom:948.0,freq:0.1514,corrente_max:2500},
+  {rct:'RCT118',linha:'Cromo 2',tanque:'TAN 116',data:'24/02/2026',validade:'24/02/2027',dias:300,motivo:'Troca de Componentes',c_des:1290.0,c_tc:1310.0,desvio_pct:1.55,precisa:true,c500:501.0,c1000:1001.0,c1500:1502.0,c1800:1800.0,c_nom:1290.0,freq:0.1487,corrente_max:2500},
+  {rct:'RCT119',linha:'Cromo 2',tanque:'TAN 116',data:'19/08/2025',validade:'19/08/2026',dias:111,motivo:'Programada',c_des:1392.0,c_tc:1367.0,desvio_pct:1.8,precisa:true,c500:496.0,c1000:1000.0,c1500:1501.0,c1800:1800.0,c_nom:1392.0,freq:0.1483,corrente_max:2500},
+  {rct:'RCT120',linha:'Cromo 2',tanque:'TAN 116',data:'19/08/2025',validade:'19/08/2026',dias:111,motivo:'Programada',c_des:1392.0,c_tc:1359.0,desvio_pct:2.37,precisa:true,c500:500.0,c1000:1004.0,c1500:1502.0,c1800:1800.0,c_nom:1392.0,freq:0.1509,corrente_max:2500},
+  {rct:'RCT121',linha:'Cromo 2',tanque:'TAN 117',data:'24/02/2026',validade:'24/02/2027',dias:300,motivo:'Troca de Componentes',c_des:1296.0,c_tc:1197.0,desvio_pct:7.64,precisa:true,c500:502.0,c1000:1002.0,c1500:1503.0,c1800:1800.0,c_nom:1296.0,freq:0.1512,corrente_max:2500},
+  {rct:'RCT122',linha:'Cromo 2',tanque:'TAN 117',data:'24/02/2026',validade:'24/02/2027',dias:300,motivo:'Troca de Componentes',c_des:1296.0,c_tc:789.0,desvio_pct:39.12,precisa:true,c500:499.0,c1000:999.0,c1500:1501.0,c1800:1800.0,c_nom:1296.0,freq:0.1493,corrente_max:2500},
+  {rct:'RCT123',linha:'Cromo 2',tanque:'TAN 117',data:'20/08/2025',validade:'20/08/2026',dias:112,motivo:'Programada',c_des:1296.0,c_tc:1281.0,desvio_pct:1.16,precisa:true,c500:500.0,c1000:1003.0,c1500:1503.0,c1800:1800.0,c_nom:1296.0,freq:0.1485,corrente_max:2500},
+  {rct:'RCT124',linha:'Cromo 2',tanque:'TAN 117',data:'20/08/2025',validade:'20/08/2026',dias:112,motivo:'Programada',c_des:1231.0,c_tc:1225.0,desvio_pct:0.49,precisa:true,c500:499.0,c1000:992.0,c1500:1493.0,c1800:1800.0,c_nom:1231.0,freq:0.1502,corrente_max:2500},
+  {rct:'RCT129',linha:'Cromo 2',tanque:'TAN 119',data:'24/02/2026',validade:'24/02/2027',dias:300,motivo:'Troca de Componentes',c_des:948.0,c_tc:953.0,desvio_pct:0.53,precisa:true,c500:501.0,c1000:1002.0,c1500:1501.0,c1800:1800.0,c_nom:948.0,freq:0.1501,corrente_max:2500},
+  {rct:'RCT130',linha:'Cromo 3A',tanque:'TAN 119',data:'20/02/2026',validade:'20/02/2027',dias:296,motivo:'Solicitação da Produção',c_des:1248.0,c_tc:1215.0,desvio_pct:2.64,precisa:true,c500:498.0,c1000:1001.0,c1500:1496.0,c1800:1801.0,c_nom:1246.0,freq:0.1494,corrente_max:2000},
+  {rct:'RCT131',linha:'Cromo 2',tanque:'TAN 119',data:'19/08/2025',validade:'19/08/2026',dias:111,motivo:'Programada',c_des:1232.0,c_tc:1227.0,desvio_pct:0.41,precisa:true,c500:497.0,c1000:996.0,c1500:1495.0,c1800:1800.0,c_nom:1232.0,freq:0.1489,corrente_max:2500},
+  {rct:'RCT132',linha:'Cromo 2',tanque:'TAN 119',data:'19/08/2025',validade:'19/08/2026',dias:111,motivo:'Programada',c_des:1428.0,c_tc:1438.0,desvio_pct:0.7,precisa:true,c500:499.0,c1000:1000.0,c1500:1515.0,c1800:1800.0,c_nom:1428.0,freq:0.15,corrente_max:2500},
+  {rct:'RCT133',linha:'Cromo 2',tanque:'TAN 120',data:'16/09/2025',validade:'16/09/2026',dias:139,motivo:'Programada',c_des:924.0,c_tc:918.0,desvio_pct:0.65,precisa:false,c500:499.0,c1000:994.0,c1500:1492.0,c1800:1800.0,c_nom:924.0,freq:0.1494,corrente_max:2500},
+  {rct:'RCT134',linha:'Cromo 2',tanque:'TAN 120',data:'16/09/2025',validade:'16/09/2026',dias:139,motivo:'Programada',c_des:1232.0,c_tc:1216.0,desvio_pct:1.3,precisa:true,c500:497.0,c1000:1001.0,c1500:1501.0,c1800:1800.0,c_nom:1232.0,freq:0.1506,corrente_max:2500},
+  {rct:'RCT135',linha:'Cromo 2',tanque:'TAN 120',data:'16/09/2025',validade:'16/09/2026',dias:139,motivo:'Programada',c_des:1231.0,c_tc:1228.0,desvio_pct:0.24,precisa:true,c500:499.0,c1000:1001.0,c1500:1502.0,c1800:1800.0,c_nom:1231.0,freq:0.1481,corrente_max:2500},
+  {rct:'RCT136',linha:'Cromo 2',tanque:'TAN 120',data:'16/09/2025',validade:'16/09/2026',dias:139,motivo:'Programada',c_des:1232.0,c_tc:1228.0,desvio_pct:0.32,precisa:true,c500:502.0,c1000:1003.0,c1500:1491.0,c1800:1800.0,c_nom:1232.0,freq:0.1517,corrente_max:2500},
+  {rct:'RCT141',linha:'Cromo 2',tanque:'TAN 122',data:'15/08/2025',validade:'15/08/2026',dias:107,motivo:'Programada',c_des:1152.0,c_tc:1130.0,desvio_pct:1.91,precisa:true,c500:498.0,c1000:1003.0,c1500:1502.0,c1800:1800.0,c_nom:1152.0,freq:0.1488,corrente_max:2500},
+  {rct:'RCT142',linha:'Cromo 2',tanque:'TAN 122',data:'15/08/2025',validade:'15/08/2026',dias:107,motivo:'Programada',c_des:1152.0,c_tc:1149.0,desvio_pct:0.26,precisa:true,c500:502.0,c1000:999.0,c1500:1490.0,c1800:1800.0,c_nom:1152.0,freq:0.1504,corrente_max:2500},
+  {rct:'RCT143',linha:'Cromo 2',tanque:'TAN 122',data:'15/08/2025',validade:'15/08/2026',dias:107,motivo:'Programada',c_des:1153.0,c_tc:1149.0,desvio_pct:0.35,precisa:true,c500:498.0,c1000:993.0,c1500:1488.0,c1800:1800.0,c_nom:1153.0,freq:0.1493,corrente_max:2500},
+  {rct:'RCT144',linha:'Cromo 2',tanque:'TAN 122',data:'15/08/2025',validade:'15/08/2026',dias:107,motivo:'Programada',c_des:1272.0,c_tc:1271.0,desvio_pct:0.08,precisa:true,c500:501.0,c1000:1001.0,c1500:1502.0,c1800:1800.0,c_nom:1272.0,freq:0.151,corrente_max:2500},
+  {rct:'RCT145',linha:'Cromo 2',tanque:'TAN 123',data:'21/04/2026',validade:'21/04/2027',dias:356,motivo:'Solicitação da Produção',c_des:888.0,c_tc:908.0,desvio_pct:2.25,precisa:true,c500:501.0,c1000:995.0,c1500:1495.0,c1800:1795.0,c_nom:888.0,freq:0.149,corrente_max:2500},
+  {rct:'RCT146',linha:'Cromo 2',tanque:'TAN 123',data:'21/04/2026',validade:'21/04/2027',dias:356,motivo:'Solicitação da Produção',c_des:1184.0,c_tc:1065.0,desvio_pct:10.05,precisa:true,c500:501.0,c1000:1003.0,c1500:1493.0,c1800:1800.0,c_nom:1184.0,freq:0.15,corrente_max:2500},
+  {rct:'RCT147',linha:'Cromo 2',tanque:'TAN 123',data:'21/04/2026',validade:'21/04/2027',dias:356,motivo:'Solicitação da Produção',c_des:1184.0,c_tc:1243.0,desvio_pct:4.98,precisa:true,c500:499.0,c1000:999.0,c1500:1499.0,c1800:1798.0,c_nom:1177.0,freq:0.148,corrente_max:2500},
+  {rct:'RCT148',linha:'Cromo 2',tanque:'TAN 123',data:'21/04/2026',validade:'21/04/2027',dias:356,motivo:'Solicitação da Produção',c_des:1248.0,c_tc:1243.0,desvio_pct:0.4,precisa:true,c500:499.0,c1000:999.0,c1500:1501.0,c1800:1801.0,c_nom:1242.0,freq:0.1504,corrente_max:2500},
+  {rct:'RCT149',linha:'Cromo 2',tanque:'TAN 124',data:'16/08/2025',validade:'16/08/2026',dias:108,motivo:'Programada',c_des:1296.0,c_tc:1248.0,desvio_pct:3.7,precisa:true,c500:500.0,c1000:1008.0,c1500:1504.0,c1800:1800.0,c_nom:1296.0,freq:0.1487,corrente_max:2500},
+  {rct:'RCT150',linha:'Cromo 2',tanque:'TAN 124',data:'16/08/2025',validade:'16/08/2026',dias:108,motivo:'Programada',c_des:1296.0,c_tc:1311.0,desvio_pct:1.16,precisa:true,c500:501.0,c1000:1000.0,c1500:1501.0,c1800:1800.0,c_nom:1296.0,freq:0.1515,corrente_max:2500},
+  {rct:'RCT151',linha:'Cromo 2',tanque:'TAN 124',data:'16/08/2025',validade:'16/08/2026',dias:108,motivo:'Programada',c_des:1296.0,c_tc:1313.0,desvio_pct:1.31,precisa:true,c500:498.0,c1000:1003.0,c1500:1504.0,c1800:1800.0,c_nom:1296.0,freq:0.1499,corrente_max:2500},
+  {rct:'RCT152',linha:'Cromo 2',tanque:'TAN 124',data:'16/08/2025',validade:'16/08/2026',dias:108,motivo:'Programada',c_des:1904.0,c_tc:1880.0,desvio_pct:1.26,precisa:true,c500:496.0,c1000:995.0,c1500:1499.0,c1800:1800.0,c_nom:1904.0,freq:0.1482,corrente_max:2500},
+  {rct:'RCT157',linha:'Cromo 2',tanque:'TAN 126',data:'20/02/2026',validade:'20/02/2027',dias:296,motivo:'Troca de Componentes',c_des:1188.0,c_tc:1231.0,desvio_pct:3.62,precisa:true,c500:502.0,c1000:998.0,c1500:1502.0,c1800:1801.0,c_nom:1188.0,freq:0.1518,corrente_max:2500},
+  {rct:'RCT158',linha:'Cromo 3A',tanque:'TAN 113',data:'25/04/2026',validade:'25/04/2027',dias:360,motivo:'Solicitação da Engenharia',c_des:1200.0,c_tc:1239.0,desvio_pct:3.25,precisa:true,c500:null,c1000:null,c1500:null,c1800:null,c_nom:0,freq:0.15,corrente_max:2000},
+  {rct:'RCT159',linha:'Cromo 2',tanque:'TAN 126',data:'16/09/2025',validade:'16/09/2026',dias:139,motivo:'Programada',c_des:1312.0,c_tc:1394.0,desvio_pct:6.25,precisa:true,c500:502.0,c1000:998.0,c1500:1501.0,c1800:1800.0,c_nom:1312.0,freq:0.1491,corrente_max:2500},
+  {rct:'RCT160',linha:'Cromo 2',tanque:'TAN 126',data:'16/09/2025',validade:'16/09/2026',dias:139,motivo:'Programada',c_des:1312.0,c_tc:1358.0,desvio_pct:3.51,precisa:true,c500:496.0,c1000:992.0,c1500:1502.0,c1800:1800.0,c_nom:1312.0,freq:0.1503,corrente_max:2500},
+  {rct:'RCT175',linha:'Cromo 3A',tanque:'TAN 115',data:'25/04/2026',validade:'25/04/2027',dias:360,motivo:'Solicitação da Produção',c_des:1400.0,c_tc:1401.0,desvio_pct:0.07,precisa:false,c500:500.0,c1000:1800.0,c1500:1500.0,c1800:null,c_nom:1500.0,freq:0.15,corrente_max:2000},
+  {rct:'RCT176',linha:'Cromo 3A',tanque:'TAN 113',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1565.0,c_tc:1548.0,desvio_pct:1.09,precisa:true,c500:499.0,c1000:999.0,c1500:1500.0,c1800:1800.0,c_nom:1565.0,freq:0.1486,corrente_max:2000},
+  {rct:'RCT177',linha:'Cromo 3A',tanque:'TAN 113',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1567.0,c_tc:1564.0,desvio_pct:0.19,precisa:true,c500:503.0,c1000:996.0,c1500:1498.0,c1800:1800.0,c_nom:1567.0,freq:0.1512,corrente_max:2000},
+  {rct:'RCT178',linha:'Cromo 3A',tanque:'TAN 113',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1567.0,c_tc:1576.0,desvio_pct:0.57,precisa:false,c500:503.0,c1000:1002.0,c1500:1507.0,c1800:1800.0,c_nom:1567.0,freq:0.1497,corrente_max:2000},
+  {rct:'RCT179',linha:'Cromo 3A',tanque:'TAN 113',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1173.0,c_tc:1147.0,desvio_pct:2.22,precisa:true,c500:500.0,c1000:1003.0,c1500:1505.0,c1800:1800.0,c_nom:1173.0,freq:0.1484,corrente_max:2000},
+  {rct:'RCT180',linha:'Cromo 3A',tanque:'TAN 114',data:'18/08/2025',validade:'18/08/2026',dias:110,motivo:'Programada',c_des:1212.0,c_tc:1208.0,desvio_pct:0.33,precisa:true,c500:503.0,c1000:1003.0,c1500:1505.0,c1800:1800.0,c_nom:1212.0,freq:0.1501,corrente_max:2000},
+  {rct:'RCT181',linha:'Cromo 3A',tanque:'TAN 114',data:'18/08/2025',validade:'18/08/2026',dias:110,motivo:'Programada',c_des:1769.0,c_tc:1800.0,desvio_pct:1.75,precisa:true,c500:503.0,c1000:1003.0,c1500:1503.0,c1800:1800.0,c_nom:1769.0,freq:0.149,corrente_max:2000},
+  {rct:'RCT182',linha:'Cromo 3A',tanque:'TAN 114',data:'18/08/2025',validade:'18/08/2026',dias:110,motivo:'Programada',c_des:1616.0,c_tc:1587.0,desvio_pct:1.79,precisa:true,c500:497.0,c1000:1003.0,c1500:1503.0,c1800:1800.0,c_nom:1616.0,freq:0.1518,corrente_max:2000},
+  {rct:'RCT183',linha:'Cromo 3A',tanque:'TAN 114',data:'18/08/2025',validade:'18/08/2026',dias:110,motivo:'Programada',c_des:1212.0,c_tc:1171.0,desvio_pct:3.38,precisa:true,c500:502.0,c1000:1002.0,c1500:1502.0,c1800:1800.0,c_nom:1212.0,freq:0.1485,corrente_max:2000},
+  {rct:'RCT184',linha:'Cromo 3A',tanque:'TAN 115',data:'26/08/2025',validade:'26/08/2026',dias:118,motivo:'Programada',c_des:1873.0,c_tc:1883.0,desvio_pct:0.53,precisa:true,c500:505.0,c1000:1001.0,c1500:1504.0,c1800:1800.0,c_nom:1873.0,freq:0.1507,corrente_max:2000},
+  {rct:'RCT185',linha:'Cromo 3A',tanque:'TAN 116',data:'27/04/2026',validade:'27/04/2027',dias:362,motivo:'Solicitação da Produção',c_des:1729.0,c_tc:1766.0,desvio_pct:2.14,precisa:true,c500:503.0,c1000:1009.0,c1500:1507.0,c1800:1801.0,c_nom:1730.0,freq:0.15,corrente_max:2000},
+  {rct:'RCT186',linha:'Cromo 3A',tanque:'TAN 115',data:'26/08/2025',validade:'26/08/2026',dias:118,motivo:'Programada',c_des:1869.0,c_tc:1857.0,desvio_pct:0.64,precisa:true,c500:500.0,c1000:1006.0,c1500:1494.0,c1800:1800.0,c_nom:1869.0,freq:0.1511,corrente_max:2000},
+  {rct:'RCT187',linha:'Cromo 3A',tanque:'TAN 115',data:'30/03/2026',validade:'30/03/2027',dias:334,motivo:'Solicitação da Produção',c_des:1260.0,c_tc:1256.0,desvio_pct:0.32,precisa:true,c500:501.0,c1000:1006.0,c1500:1506.0,c1800:1800.0,c_nom:1260.0,freq:0.15,corrente_max:2000},
+  {rct:'RCT188',linha:'Cromo 3A',tanque:'TAN 116',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1438.0,c_tc:1439.0,desvio_pct:0.07,precisa:true,c500:499.0,c1000:996.0,c1500:1500.0,c1800:1800.0,c_nom:1438.0,freq:0.1506,corrente_max:2000},
+  {rct:'RCT189',linha:'Cromo 3A',tanque:'TAN 116',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1569.0,c_tc:1616.0,desvio_pct:3.0,precisa:true,c500:501.0,c1000:1002.0,c1500:1508.0,c1800:1800.0,c_nom:1569.0,freq:0.1498,corrente_max:2000},
+  {rct:'RCT190',linha:'Cromo 3A',tanque:'TAN 116',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1569.0,c_tc:1556.0,desvio_pct:0.83,precisa:true,c500:500.0,c1000:1003.0,c1500:1510.0,c1800:1800.0,c_nom:1569.0,freq:0.1489,corrente_max:2000},
+  {rct:'RCT191',linha:'Cromo 3A',tanque:'TAN 116',data:'24/04/2026',validade:'24/04/2027',dias:359,motivo:'Solicitação da Produção',c_des:1066.0,c_tc:1032.0,desvio_pct:3.19,precisa:true,c500:500.2,c1000:null,c1500:1497.0,c1800:1795.0,c_nom:995.0,freq:0.15,corrente_max:2000},
+  {rct:'RCT192',linha:'Cromo 3A',tanque:'TAN 117',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1869.0,c_tc:1863.0,desvio_pct:0.32,precisa:true,c500:502.0,c1000:997.0,c1500:1497.0,c1800:1800.0,c_nom:1869.0,freq:0.1495,corrente_max:2000},
+  {rct:'RCT193',linha:'Cromo 3A',tanque:'TAN 117',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1869.0,c_tc:1872.0,desvio_pct:0.16,precisa:true,c500:503.0,c1000:1002.0,c1500:1503.0,c1800:1800.0,c_nom:1869.0,freq:0.1502,corrente_max:2000},
+  {rct:'RCT194',linha:'Cromo 3A',tanque:'TAN 117',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1869.0,c_tc:1883.0,desvio_pct:0.75,precisa:true,c500:503.0,c1000:1001.0,c1500:1502.0,c1800:1800.0,c_nom:1869.0,freq:0.1487,corrente_max:2000},
+  {rct:'RCT195',linha:'Cromo 3A',tanque:'TAN 117',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1402.0,c_tc:1408.0,desvio_pct:0.43,precisa:true,c500:503.0,c1000:997.0,c1500:1498.0,c1800:1800.0,c_nom:1402.0,freq:0.1509,corrente_max:2000},
+  {rct:'RCT196',linha:'Cromo 3A',tanque:'TAN 118',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1473.0,c_tc:1443.0,desvio_pct:2.04,precisa:true,c500:499.0,c1000:1001.0,c1500:1501.0,c1800:1800.0,c_nom:1473.0,freq:0.1493,corrente_max:2000},
+  {rct:'RCT197',linha:'Cromo 3A',tanque:'TAN 118',data:'06/10/2025',validade:'06/10/2026',dias:159,motivo:'Solicitação da Produção',c_des:1616.0,c_tc:1480.0,desvio_pct:8.42,precisa:true,c500:499.0,c1000:1000.0,c1500:1498.0,c1800:1802.0,c_nom:1616.0,freq:0.1481,corrente_max:2000},
+  {rct:'RCT198',linha:'Cromo 3A',tanque:'TAN 118',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1227.0,c_tc:1236.0,desvio_pct:0.73,precisa:true,c500:504.0,c1000:1003.0,c1500:1508.0,c1800:1800.0,c_nom:1227.0,freq:0.1488,corrente_max:2000},
+  {rct:'RCT199',linha:'Cromo 3A',tanque:'TAN 118',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1474.0,c_tc:1467.0,desvio_pct:0.47,precisa:true,c500:503.0,c1000:994.0,c1500:1491.0,c1800:1800.0,c_nom:1474.0,freq:0.1505,corrente_max:2000},
+  {rct:'RCT200',linha:'Cromo 3A',tanque:'TAN 119',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1439.0,c_tc:1406.0,desvio_pct:2.29,precisa:true,c500:498.0,c1000:995.0,c1500:1491.0,c1800:1800.0,c_nom:1439.0,freq:0.1499,corrente_max:2000},
+  {rct:'RCT201',linha:'Cromo 3A',tanque:'TAN 119',data:'06/10/2025',validade:'06/10/2026',dias:159,motivo:'Troca de Componentes',c_des:1568.0,c_tc:1278.0,desvio_pct:18.49,precisa:true,c500:499.0,c1000:1002.0,c1500:1501.0,c1800:1802.0,c_nom:1568.0,freq:0.1484,corrente_max:2000},
+  {rct:'RCT202',linha:'Cromo 3A',tanque:'TAN 119',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1569.0,c_tc:1578.0,desvio_pct:0.57,precisa:true,c500:503.0,c1000:1000.0,c1500:1505.0,c1800:1800.0,c_nom:1569.0,freq:0.1491,corrente_max:2000},
+  {rct:'RCT203',linha:'Cromo 3A',tanque:'TAN 119',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1570.0,c_tc:1568.0,desvio_pct:0.13,precisa:true,c500:504.0,c1000:997.0,c1500:1498.0,c1800:1800.0,c_nom:1570.0,freq:0.15,corrente_max:2000},
+  {rct:'RCT204',linha:'Cromo 3A',tanque:'TAN 120',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1869.0,c_tc:1877.0,desvio_pct:0.43,precisa:true,c500:501.0,c1000:996.0,c1500:1497.0,c1800:1800.0,c_nom:1869.0,freq:0.1486,corrente_max:2000},
+  {rct:'RCT205',linha:'Cromo 3A',tanque:'TAN 120',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1870.0,c_tc:1914.0,desvio_pct:2.35,precisa:true,c500:502.0,c1000:1003.0,c1500:1496.0,c1800:1800.0,c_nom:1870.0,freq:0.1508,corrente_max:2000},
+  {rct:'RCT206',linha:'Cromo 3A',tanque:'TAN 120',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1869.0,c_tc:1849.0,desvio_pct:1.07,precisa:true,c500:500.0,c1000:1006.0,c1500:1507.0,c1800:1800.0,c_nom:1869.0,freq:0.1497,corrente_max:2000},
+  {rct:'RCT207',linha:'Cromo 3A',tanque:'TAN 120',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1402.0,c_tc:1411.0,desvio_pct:0.64,precisa:true,c500:505.0,c1000:1002.0,c1500:1507.0,c1800:1800.0,c_nom:1402.0,freq:0.1482,corrente_max:2000},
+  {rct:'RCT208',linha:'Cromo 3A',tanque:'TAN 121',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1184.0,c_tc:1177.0,desvio_pct:0.59,precisa:true,c500:499.0,c1000:993.0,c1500:1494.0,c1800:1800.0,c_nom:1184.0,freq:0.1519,corrente_max:2000},
+  {rct:'RCT209',linha:'Cromo 3A',tanque:'TAN 121',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1181.0,c_tc:1189.0,desvio_pct:0.68,precisa:true,c500:504.0,c1000:1003.0,c1500:1507.0,c1800:1800.0,c_nom:1181.0,freq:0.149,corrente_max:2000},
+  {rct:'RCT210',linha:'Cromo 3A',tanque:'TAN 121',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:1181.0,c_tc:1168.0,desvio_pct:1.1,precisa:true,c500:498.0,c1000:998.0,c1500:1494.0,c1800:1800.0,c_nom:1181.0,freq:0.1503,corrente_max:2000},
+  {rct:'RCT211',linha:'Cromo 3A',tanque:'TAN 121',data:'27/08/2025',validade:'27/08/2026',dias:119,motivo:'Programada',c_des:886.0,c_tc:887.0,desvio_pct:0.11,precisa:true,c500:503.0,c1000:999.0,c1500:1503.0,c1800:1800.0,c_nom:886.0,freq:0.1485,corrente_max:2000},
+  {rct:'RCT216',linha:'Cromo 3B',tanque:'TAN 213',data:'20/08/2025',validade:'20/08/2026',dias:112,motivo:'Programada',c_des:1404.0,c_tc:1368.0,desvio_pct:2.56,precisa:true,c500:499.0,c1000:999.0,c1500:1498.0,c1800:1800.0,c_nom:1404.0,freq:0.1512,corrente_max:2500},
+  {rct:'RCT217',linha:'Cromo 3B',tanque:'TAN 213',data:'20/08/2025',validade:'20/08/2026',dias:112,motivo:'Programada',c_des:1404.0,c_tc:1384.0,desvio_pct:1.42,precisa:true,c500:500.0,c1000:1000.0,c1500:1503.0,c1800:1800.0,c_nom:1404.0,freq:0.1494,corrente_max:2500},
+  {rct:'RCT218',linha:'Cromo 3B',tanque:'TAN 213',data:'20/08/2025',validade:'20/08/2026',dias:112,motivo:'Programada',c_des:1404.0,c_tc:1378.0,desvio_pct:1.85,precisa:true,c500:499.0,c1000:1005.0,c1500:1500.0,c1800:1800.0,c_nom:1404.0,freq:0.1489,corrente_max:2500},
+  {rct:'RCT219',linha:'Cromo 3B',tanque:'TAN 213',data:'20/08/2025',validade:'20/08/2026',dias:112,motivo:'Programada',c_des:1404.0,c_tc:1412.0,desvio_pct:0.57,precisa:false,c500:503.0,c1000:1000.0,c1500:1504.0,c1800:1800.0,c_nom:1404.0,freq:0.1506,corrente_max:2500},
+  {rct:'RCT220',linha:'Cromo 3B',tanque:'TAN 214',data:'20/08/2025',validade:'20/08/2026',dias:112,motivo:'Programada',c_des:1644.0,c_tc:1618.0,desvio_pct:1.58,precisa:true,c500:501.0,c1000:1000.0,c1500:1502.0,c1800:1800.0,c_nom:1644.0,freq:0.1483,corrente_max:2500},
+  {rct:'RCT221',linha:'Cromo 3B',tanque:'TAN 214',data:'20/08/2025',validade:'20/08/2026',dias:112,motivo:'Programada',c_des:1404.0,c_tc:1390.0,desvio_pct:1.0,precisa:true,c500:499.0,c1000:993.0,c1500:1489.0,c1800:1800.0,c_nom:1404.0,freq:0.151,corrente_max:2500},
+  {rct:'RCT222',linha:'Cromo 3B',tanque:'TAN 214',data:'20/08/2025',validade:'20/08/2026',dias:112,motivo:'Programada',c_des:1644.0,c_tc:1639.0,desvio_pct:0.3,precisa:true,c500:497.0,c1000:995.0,c1500:1492.0,c1800:1800.0,c_nom:1644.0,freq:0.1498,corrente_max:2500},
+  {rct:'RCT223',linha:'Cromo 3B',tanque:'TAN 214',data:'20/08/2025',validade:'20/08/2026',dias:112,motivo:'Programada',c_des:822.0,c_tc:820.0,desvio_pct:0.24,precisa:true,c500:502.0,c1000:997.0,c1500:1498.0,c1800:1800.0,c_nom:822.0,freq:0.1487,corrente_max:2500},
+  {rct:'RCT224',linha:'Cromo 3B',tanque:'TAN 215',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1203.0,c_tc:1195.0,desvio_pct:0.67,precisa:true,c500:498.0,c1000:990.0,c1500:1490.0,c1800:1800.0,c_nom:1203.0,freq:0.1517,corrente_max:2500},
+  {rct:'RCT225',linha:'Cromo 3B',tanque:'TAN 215',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1198.0,c_tc:1207.0,desvio_pct:0.75,precisa:true,c500:504.0,c1000:1004.0,c1500:1512.0,c1800:1800.0,c_nom:1198.0,freq:0.1492,corrente_max:2500},
+  {rct:'RCT226',linha:'Cromo 3B',tanque:'TAN 215',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1198.0,c_tc:1202.0,desvio_pct:0.33,precisa:true,c500:503.0,c1000:1000.0,c1500:1505.0,c1800:1800.0,c_nom:1198.0,freq:0.1501,corrente_max:2500},
+  {rct:'RCT227',linha:'Cromo 3B',tanque:'TAN 215',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1197.0,c_tc:1202.0,desvio_pct:0.42,precisa:true,c500:504.0,c1000:1000.0,c1500:1507.0,c1800:1800.0,c_nom:1197.0,freq:0.1484,corrente_max:2500},
+  {rct:'RCT228',linha:'Cromo 3B',tanque:'TAN 216',data:'26/08/2025',validade:'26/08/2026',dias:118,motivo:'Programada',c_des:1663.0,c_tc:1676.0,desvio_pct:0.78,precisa:true,c500:503.0,c1000:1002.0,c1500:1509.0,c1800:1800.0,c_nom:1663.0,freq:0.1514,corrente_max:2500},
+  {rct:'RCT229',linha:'Cromo 3B',tanque:'TAN 216',data:'26/08/2025',validade:'26/08/2026',dias:118,motivo:'Programada',c_des:1663.0,c_tc:1677.0,desvio_pct:0.84,precisa:true,c500:502.0,c1000:1003.0,c1500:1509.0,c1800:1800.0,c_nom:1663.0,freq:0.1496,corrente_max:2500},
+  {rct:'RCT230',linha:'Cromo 3B',tanque:'TAN 216',data:'26/08/2025',validade:'26/08/2026',dias:118,motivo:'Programada',c_des:1669.0,c_tc:1699.0,desvio_pct:1.8,precisa:true,c500:502.0,c1000:998.0,c1500:1499.0,c1800:1800.0,c_nom:1669.0,freq:0.1488,corrente_max:2500},
+  {rct:'RCT231',linha:'Cromo 3B',tanque:'TAN 216',data:'26/08/2025',validade:'26/08/2026',dias:118,motivo:'Programada',c_des:1439.0,c_tc:1416.0,desvio_pct:1.6,precisa:true,c500:500.0,c1000:1001.0,c1500:1502.0,c1800:1800.0,c_nom:1439.0,freq:0.1507,corrente_max:2500},
+  {rct:'RCT232',linha:'Cromo 3B',tanque:'TAN 217',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1401.0,c_tc:1408.0,desvio_pct:0.5,precisa:true,c500:503.0,c1000:1001.0,c1500:1507.0,c1800:1800.0,c_nom:1401.0,freq:0.1491,corrente_max:2500},
+  {rct:'RCT233',linha:'Cromo 3B',tanque:'TAN 217',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1401.0,c_tc:1399.0,desvio_pct:0.14,precisa:true,c500:501.0,c1000:995.0,c1500:1498.0,c1800:1800.0,c_nom:1401.0,freq:0.1502,corrente_max:2500},
+  {rct:'RCT234',linha:'Cromo 3B',tanque:'TAN 217',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1401.0,c_tc:1394.0,desvio_pct:0.5,precisa:true,c500:498.0,c1000:997.0,c1500:1491.0,c1800:1800.0,c_nom:1401.0,freq:0.1485,corrente_max:2500},
+  {rct:'RCT235',linha:'Cromo 3B',tanque:'TAN 217',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1402.0,c_tc:1403.0,desvio_pct:0.07,precisa:true,c500:501.0,c1000:998.0,c1500:1501.0,c1800:1800.0,c_nom:1402.0,freq:0.1511,corrente_max:2500},
+  {rct:'RCT236',linha:'Cromo 3B',tanque:'TAN 218',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1414.0,c_tc:1434.0,desvio_pct:1.41,precisa:true,c500:501.0,c1000:1006.0,c1500:1503.0,c1800:1800.0,c_nom:1414.0,freq:0.1499,corrente_max:2500},
+  {rct:'RCT237',linha:'Cromo 3B',tanque:'TAN 218',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1413.0,c_tc:1401.0,desvio_pct:0.85,precisa:true,c500:500.0,c1000:999.0,c1500:1499.0,c1800:1800.0,c_nom:1413.0,freq:0.1482,corrente_max:2500},
+  {rct:'RCT238',linha:'Cromo 3B',tanque:'TAN 218',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1413.0,c_tc:1416.0,desvio_pct:0.21,precisa:true,c500:503.0,c1000:998.0,c1500:1501.0,c1800:1800.0,c_nom:1413.0,freq:0.1504,corrente_max:2500},
+  {rct:'RCT239',linha:'Cromo 3B',tanque:'TAN 218',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1414.0,c_tc:1416.0,desvio_pct:0.14,precisa:true,c500:502.0,c1000:997.0,c1500:1502.0,c1800:1800.0,c_nom:1414.0,freq:0.1493,corrente_max:2500},
+  {rct:'RCT240',linha:'Cromo 3B',tanque:'TAN 219',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1034.0,c_tc:1035.0,desvio_pct:0.1,precisa:true,c500:504.0,c1000:998.0,c1500:1498.0,c1800:1800.0,c_nom:1034.0,freq:0.1509,corrente_max:2500},
+  {rct:'RCT241',linha:'Cromo 3B',tanque:'TAN 219',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1029.0,c_tc:1021.0,desvio_pct:0.78,precisa:true,c500:497.0,c1000:1007.0,c1500:1507.0,c1800:1800.0,c_nom:1029.0,freq:0.1487,corrente_max:2500},
+  {rct:'RCT242',linha:'Cromo 3B',tanque:'TAN 219',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1035.0,c_tc:1048.0,desvio_pct:1.26,precisa:true,c500:501.0,c1000:997.0,c1500:1501.0,c1800:1800.0,c_nom:1035.0,freq:0.1518,corrente_max:2500},
+  {rct:'RCT243',linha:'Cromo 3B',tanque:'TAN 219',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1034.0,c_tc:1036.0,desvio_pct:0.19,precisa:true,c500:502.0,c1000:1000.0,c1500:1503.0,c1800:1800.0,c_nom:1034.0,freq:0.1495,corrente_max:2500},
+  {rct:'RCT244',linha:'Cromo 3B',tanque:'TAN 220',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1680.0,c_tc:1701.0,desvio_pct:1.25,precisa:true,c500:499.0,c1000:1000.0,c1500:1504.0,c1800:1800.0,c_nom:1680.0,freq:0.1481,corrente_max:2500},
+  {rct:'RCT245',linha:'Cromo 3B',tanque:'TAN 220',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1607.0,c_tc:1644.0,desvio_pct:2.3,precisa:true,c500:498.0,c1000:1000.0,c1500:1498.0,c1800:1800.0,c_nom:1607.0,freq:0.1506,corrente_max:2500},
+  {rct:'RCT246',linha:'Cromo 3B',tanque:'TAN 220',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1677.0,c_tc:1700.0,desvio_pct:1.37,precisa:true,c500:500.0,c1000:1000.0,c1500:1502.0,c1800:1800.0,c_nom:1677.0,freq:0.149,corrente_max:2500},
+  {rct:'RCT247',linha:'Cromo 3B',tanque:'TAN 220',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1437.0,c_tc:1451.0,desvio_pct:0.97,precisa:true,c500:503.0,c1000:1005.0,c1500:1512.0,c1800:1800.0,c_nom:1437.0,freq:0.1513,corrente_max:2500},
+  {rct:'RCT248',linha:'Cromo 3B',tanque:'TAN 221',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1197.0,c_tc:1171.0,desvio_pct:2.17,precisa:true,c500:500.0,c1000:1002.0,c1500:1504.0,c1800:1800.0,c_nom:1197.0,freq:0.1486,corrente_max:2500},
+  {rct:'RCT249',linha:'Cromo 3B',tanque:'TAN 221',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1198.0,c_tc:1140.0,desvio_pct:4.84,precisa:true,c500:497.0,c1000:999.0,c1500:1501.0,c1800:1800.0,c_nom:1198.0,freq:0.15,corrente_max:2500},
+  {rct:'RCT250',linha:'Cromo 3B',tanque:'TAN 221',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1198.0,c_tc:1214.0,desvio_pct:1.34,precisa:true,c500:501.0,c1000:1005.0,c1500:1503.0,c1800:1800.0,c_nom:1198.0,freq:0.1492,corrente_max:2500},
+  {rct:'RCT251',linha:'Cromo 3B',tanque:'TAN 221',data:'21/08/2025',validade:'21/08/2026',dias:113,motivo:'Programada',c_des:1197.0,c_tc:1196.0,desvio_pct:0.08,precisa:true,c500:498.0,c1000:994.0,c1500:1496.0,c1800:1800.0,c_nom:1197.0,freq:0.1508,corrente_max:2500},
+  {rct:'RCT265',linha:'Ampliação',tanque:'TAN 122',data:'22/08/2025',validade:'22/08/2026',dias:114,motivo:'Programada',c_des:933.0,c_tc:1014.0,desvio_pct:8.68,precisa:true,c500:500.0,c1000:1102.0,c1500:1500.0,c1800:1800.0,c_nom:933.0,freq:0.1497,corrente_max:2500},
+  {rct:'RCT266',linha:'Ampliação',tanque:'TAN 122',data:'22/08/2025',validade:'22/08/2026',dias:114,motivo:'Programada',c_des:1250.0,c_tc:1238.0,desvio_pct:0.96,precisa:true,c500:503.0,c1000:997.0,c1500:1498.0,c1800:1800.0,c_nom:1250.0,freq:0.1484,corrente_max:2500},
+  {rct:'RCT267',linha:'Ampliação',tanque:'TAN 122',data:'22/08/2025',validade:'22/08/2026',dias:114,motivo:'Programada',c_des:1251.0,c_tc:1295.0,desvio_pct:3.52,precisa:true,c500:501.0,c1000:1001.0,c1500:1504.0,c1800:1800.0,c_nom:1251.0,freq:0.1515,corrente_max:2500},
+  {rct:'RCT268',linha:'Ampliação',tanque:'TAN 122',data:'22/08/2025',validade:'22/08/2026',dias:114,motivo:'Programada',c_des:1251.0,c_tc:1273.0,desvio_pct:1.76,precisa:true,c500:500.0,c1000:1001.0,c1500:1504.0,c1800:1800.0,c_nom:1251.0,freq:0.1489,corrente_max:2500},
+  {rct:'RCT269',linha:'Ampliação',tanque:'TAN 222',data:'22/08/2025',validade:'22/08/2026',dias:114,motivo:'Programada',c_des:1437.0,c_tc:1433.0,desvio_pct:0.28,precisa:true,c500:500.0,c1000:993.0,c1500:1493.0,c1800:1800.0,c_nom:1437.0,freq:0.1503,corrente_max:2500},
+  {rct:'RCT270',linha:'Ampliação',tanque:'TAN 222',data:'22/08/2025',validade:'22/08/2026',dias:114,motivo:'Programada',c_des:1683.0,c_tc:1717.0,desvio_pct:2.02,precisa:true,c500:500.0,c1000:1002.0,c1500:1506.0,c1800:1800.0,c_nom:1683.0,freq:0.1491,corrente_max:2500},
+  {rct:'RCT271',linha:'Ampliação',tanque:'TAN 222',data:'22/08/2025',validade:'22/08/2026',dias:114,motivo:'Programada',c_des:1677.0,c_tc:1720.0,desvio_pct:2.56,precisa:true,c500:501.0,c1000:1004.0,c1500:1606.0,c1800:1800.0,c_nom:1677.0,freq:0.1512,corrente_max:2500},
+  {rct:'RCT272',linha:'Ampliação',tanque:'TAN 222',data:'22/08/2025',validade:'22/08/2026',dias:114,motivo:'Programada',c_des:1683.0,c_tc:1659.0,desvio_pct:1.43,precisa:true,c500:499.0,c1000:997.0,c1500:1499.0,c1800:1800.0,c_nom:1683.0,freq:0.1483,corrente_max:2500},
+  {rct:'RCT273',linha:'Ampliação',tanque:'TAN 223',data:'22/08/2025',validade:'22/08/2026',dias:114,motivo:'Programada',c_des:1663.0,c_tc:1660.0,desvio_pct:0.18,precisa:true,c500:499.0,c1000:993.0,c1500:1500.0,c1800:1800.0,c_nom:1663.0,freq:0.1507,corrente_max:2500},
+  {rct:'RCT274',linha:'Ampliação',tanque:'TAN 223',data:'22/08/2025',validade:'22/08/2026',dias:114,motivo:'Programada',c_des:1669.0,c_tc:1680.0,desvio_pct:0.66,precisa:false,c500:503.0,c1000:1001.0,c1500:1508.0,c1800:1800.0,c_nom:1669.0,freq:0.1498,corrente_max:2500},
+  {rct:'RCT275',linha:'Ampliação',tanque:'TAN 223',data:'22/08/2025',validade:'22/08/2026',dias:114,motivo:'Programada',c_des:1663.0,c_tc:1701.0,desvio_pct:2.29,precisa:true,c500:500.0,c1000:1000.0,c1500:1501.0,c1800:1800.0,c_nom:1663.0,freq:0.1485,corrente_max:2500},
+  {rct:'RCT276',linha:'Ampliação',tanque:'TAN 223',data:'22/08/2025',validade:'22/08/2026',dias:114,motivo:'Programada',c_des:1425.0,c_tc:1439.0,desvio_pct:0.98,precisa:true,c500:505.0,c1000:1004.0,c1500:1514.0,c1800:1800.0,c_nom:1425.0,freq:0.15,corrente_max:2500}
+];
+
+const TROCAS = [
+  {criado_por:'Bruno',tipo_placa:'Placa de Controle',defeito:'Corrente oscilando',tag_sub:'C3CON051',tag_nova:'C3CON064',data:'15/05/2026',rct:'RCT205'},
+  {criado_por:'Bruno',tipo_placa:'Placa de Alimentação',defeito:'Outro',tag_sub:'C3ALI041',tag_nova:'C3ALI019',data:'12/05/2026',rct:'RCT197'},
+  {criado_por:'Bruno',tipo_placa:'Placa de Disparo',defeito:'Falha no IGBT direito',tag_sub:'C3DIS027',tag_nova:'C3DIS067',data:'29/04/2026',rct:'RCT196'},
+  {criado_por:'Bruno',tipo_placa:'Placa de Disparo',defeito:'Falha no IGBT esquerdo',tag_sub:'C3DIS028',tag_nova:'C3DIS074',data:'29/04/2026',rct:'RCT196'},
+  {criado_por:'Bruno',tipo_placa:'Placa de Alimentação',defeito:'Corrente oscilando',tag_sub:'C3ALI039',tag_nova:'C3ALI047',data:'29/04/2026',rct:'RCT146'},
+  {criado_por:'Bruno',tipo_placa:'Placa de Disparo',defeito:'Falha no IGBT direito',tag_sub:'C3DIS058',tag_nova:'C3DIS077',data:'05/05/2026',rct:'RCT205'},
+  {criado_por:'Bruno',tipo_placa:'Placa de Controle',defeito:'Não gera corrente',tag_sub:'C3CON026',tag_nova:'C3CON051',data:'05/05/2026',rct:'RCT205'},
+  {criado_por:'Bruno',tipo_placa:'Placa de Disparo',defeito:'Falha no IGBT direito',tag_sub:'C3DIS058',tag_nova:'C3DIS072',data:'05/05/2026',rct:'RCT205'}
+];
+
+PLACAS.forEach(p => {
+  const info = RCT_INFO[p.rct];
+  p.linha = p.linha || (info ? info.linha : 'Estoque');
+  p.tanque = info ? info.tanque : '—';
+  if (!p.aguardando) p.aguardando = false;
+});
+
+let linhaAtual = 'todas';
+let tanqueAtual = 'todos';
+const tipoIcon = {'Placa de Disparo':'DIS','Placa de Controle':'CON','Placa de Alimentação':'ALI','Placa Analógica Dupla':'AND','Placa Analógica Simples':'ANS'};
+const tipoColor = {'Placa de Disparo':'var(--orange)','Placa de Controle':'var(--blue)','Placa de Alimentação':'var(--green)','Placa Analógica Dupla':'#9c27b0','Placa Analógica Simples':'#00838f'};
+
+function getStatusPlaca(p) {
+  if (p.aguardando) return 'aguardando';
+  if (p.reparada) return 'reparada';
+  return 'ok';
+}
+
+function pillStatus(p) {
+  if (p.aguardando) return '<span class="pill pill-aguardando">Aguardando reparo</span>';
+  if (p.reparada) return '<span class="pill pill-warn">Já reparada</span>';
+  return '<span class="pill pill-ok">Ok</span>';
+}
+
+function init() {
+  const total = PLACAS.length;
+  const agu = PLACAS.filter(p=>p.aguardando).length;
+  document.getElementById('m-total').textContent = total;
+  document.getElementById('m-dis').textContent = PLACAS.filter(p=>p.tipo==='Placa de Disparo').length;
+  document.getElementById('m-con').textContent = PLACAS.filter(p=>p.tipo==='Placa de Controle').length;
+  document.getElementById('m-ali').textContent = PLACAS.filter(p=>p.tipo==='Placa de Alimentação').length;
+  document.getElementById('m-ana') && (document.getElementById('m-ana').textContent = PLACAS.filter(p=>p.tipo.includes('Analógica')).length);
+  document.getElementById('m-rep').textContent = PLACAS.filter(p=>p.reparada&&!p.aguardando).length;
+  document.getElementById('m-agu').textContent = agu;
+  document.getElementById('m-trocas').textContent = TROCAS.length;
+  document.getElementById('badge-total').textContent = total + ' placas';
+  document.getElementById('m-dis').textContent = PLACAS.filter(p=>p.tipo==='Placa de Disparo').length;
+  document.getElementById('m-con').textContent = PLACAS.filter(p=>p.tipo==='Placa de Controle').length;
+  document.getElementById('m-ali').textContent = PLACAS.filter(p=>p.tipo==='Placa de Alimentação').length;
+  document.getElementById('badge-aguardando').textContent = agu + ' aguardando reparo';
+
+  if (agu > 0) {
+    const tags = PLACAS.filter(p=>p.aguardando).map(p=>p.tag);
+    document.getElementById('alerta-aguardando').innerHTML = `
+      <div class="alert-box">
+        <div class="alert-title">🔧 ${agu} placa(s) aguardando reparo no conserto</div>
+        <div class="alert-items">${tags.map(t=>`<span class="alert-item">${t}</span>`).join('')}</div>
+      </div>`;
+  }
+
+  renderChipsTanque();
+  renderRetificadores();
+  renderPlacas(PLACAS);
+  renderRecorrencias();
+  renderHistorico();
+}
+
+function renderChipsTanque() {
+  const tanques = linhaAtual === 'todas'
+    ? [...new Set(TANQUES_MAP.map(t => t.tanque))]
+    : TANQUES_MAP.filter(t => t.linha === linhaAtual).map(t => t.tanque);
+  document.getElementById('chips-tanque').innerHTML =
+    `<button class="chip ${tanqueAtual==='todos'?'active':''}" onclick="setTanque('todos')">Todos</button>` +
+    tanques.sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(t =>
+      `<button class="chip ${tanqueAtual===t?'active':''}" onclick="setTanque('${t}')">${t}</button>`
+    ).join('');
+}
+
+function setLinha(l) {
+  linhaAtual = l;
+  tanqueAtual = 'todos';
+  document.querySelectorAll('#chips-linha .chip').forEach((c,i)=>{
+    c.classList.toggle('active',['todas','Cromo 2','Cromo 3A','Cromo 3B'][i]===l);
+  });
+  renderChipsTanque();
+  renderRetificadores();
+}
+
+function setTanque(t) {
+  tanqueAtual = t;
+  document.querySelectorAll('#chips-tanque .chip').forEach(c=>{
+    c.classList.toggle('active', c.textContent===t||(t==='todos'&&c.textContent==='Todos'));
+  });
+  renderRetificadores();
+}
+
+function renderRetificadores() {
+  const container = document.getElementById('rct-container');
+  let tanques = TANQUES_MAP;
+  if (linhaAtual !== 'todas') tanques = tanques.filter(t=>t.linha===linhaAtual);
+  if (tanqueAtual !== 'todos') tanques = tanques.filter(t=>t.tanque===tanqueAtual);
+  const placasPorRCT = {};
+  PLACAS.forEach(p=>{ if(!placasPorRCT[p.rct])placasPorRCT[p.rct]=[]; placasPorRCT[p.rct].push(p); });
+
+  container.innerHTML = tanques.map(tanque => {
+    const cards = tanque.rcts.map(rct => {
+      const placas = placasPorRCT[rct] || [];
+      const rep = placas.filter(p=>p.reparada&&!p.aguardando).length;
+      const agu = placas.filter(p=>p.aguardando).length;
+      const vazio = placas.length === 0;
+      const cls = vazio ? 'vazio' : agu > 0 ? 'tem-aguardando' : rep > 0 ? 'warn' : 'ok';
+      const badge = vazio ? '<span class="rct-badge badge-vazio">Sem placas</span>'
+        : agu > 0 ? `<span class="rct-badge badge-aguardando">${agu} aguardando reparo</span>`
+        : rep > 0 ? `<span class="rct-badge badge-warn">${rep} reparada(s)</span>`
+        : '<span class="rct-badge badge-ok">Sem histórico</span>';
+      return `<div class="rct-card ${cls}" onclick="abrirDrawer('${rct}')" title="Ver placas">
+        <div class="rct-tag">${rct}</div>
+        <div class="rct-disp">${vazio ? 'Nenhuma placa cadastrada' : placas.length + ' placa(s)'}</div>
+        ${!vazio?`
+        <div class="rct-row"><span>Disparo</span><span>${placas.filter(p=>p.tipo==='Placa de Disparo').length}</span></div>
+        <div class="rct-row"><span>Controle</span><span>${placas.filter(p=>p.tipo==='Placa de Controle').length}</span></div>
+        <div class="rct-row"><span>Alimentação</span><span>${placas.filter(p=>p.tipo==='Placa de Alimentação').length}</span></div>
+        ${placas.filter(p=>p.tipo.includes('Analógica')).length>0?`<div class="rct-row"><span>Analógica</span><span>${placas.filter(p=>p.tipo.includes('Analógica')).length}</span></div>`:''}`:''}
+        ${badge}
+      </div>`;
+    }).join('');
+    return `<div class="tanque-group">
+      <div class="tanque-header">
+        <span class="tanque-badge">${tanque.tanque}</span>
+        <span class="tanque-linha-badge">${tanque.linha}</span>
+        <span class="tanque-count">${tanque.rcts.length} retificadores</span>
+      </div>
+      <div class="rct-grid">${cards}</div>
+    </div>`;
+  }).join('') || '<div class="empty">Nenhum retificador encontrado</div>';
+}
+
+function abrirDrawer(rctTag) {
+  const info = RCT_INFO[rctTag];
+  const placas = PLACAS.filter(p=>p.rct===rctTag);
+  const rep = placas.filter(p=>p.reparada&&!p.aguardando).length;
+  const agu = placas.filter(p=>p.aguardando).length;
+  const ok = placas.length - rep - agu;
+  document.getElementById('drawer-tag').textContent = rctTag;
+  document.getElementById('drawer-sub').textContent = info ? `${info.tanque} · ${info.linha}` : 'Retificador';
+  document.getElementById('drawer-total').textContent = placas.length;
+  document.getElementById('drawer-ok').textContent = ok;
+  document.getElementById('drawer-rep').textContent = rep;
+  document.getElementById('drawer-agu').textContent = agu;
+  // Busca calibração do retificador
+  const cal = CALS.find(c => c.rct === rctTag);
+
+  document.getElementById('drawer-placas').innerHTML = placas.length
+    ? placas.sort((a,b)=>a.tag.localeCompare(b.tag)).map(p => {
+        const cls = p.aguardando ? 'aguardando' : '';
+        
+        // Info de calibração só para Placa de Controle
+        let calInfo = '';
+        if (p.tipo === 'Placa de Controle') {
+          if (cal) {
+            const corDias = cal.dias <= 30 ? 'var(--red)' : cal.dias <= 90 ? 'var(--yellow)' : 'var(--green)';
+            const statusCal = cal.dias <= 0 ? 'Vencida' : cal.dias <= 30 ? 'Vencendo' : cal.dias <= 90 ? 'Atenção' : 'Calibrada';
+            const bgCal = cal.dias <= 0 ? 'var(--red-bg)' : cal.dias <= 30 ? 'var(--yellow-bg)' : cal.dias <= 90 ? 'var(--blue-bg)' : 'var(--green-bg)';
+            calInfo = `<div style="margin-top:8px;padding:6px 10px;background:${bgCal};border-radius:4px;border-left:3px solid ${corDias};">
+              <div style="font-size:10px;font-weight:700;color:${corDias};text-transform:uppercase;letter-spacing:0.05em;">Calibração do RCT</div>
+              <div style="font-size:11px;color:var(--text2);margin-top:2px;">Válida até <strong>${cal.validade}</strong> · <span style="color:${corDias};font-weight:700;">${cal.dias}d restantes</span></div>
+              <div style="font-size:10px;color:var(--text3);margin-top:1px;">Desvio: ${cal.desvio_pct}% · ${statusCal}</div>
+            </div>`;
+          } else {
+            calInfo = `<div style="margin-top:8px;padding:6px 10px;background:var(--red-bg);border-radius:4px;border-left:3px solid var(--red);">
+              <div style="font-size:10px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:0.05em;">Sem calibração registrada</div>
+              <div style="font-size:11px;color:var(--text2);margin-top:2px;">Este retificador nunca foi calibrado</div>
+            </div>`;
+          }
+        }
+
+        return `<div class="placa-item ${cls}">
+          <div style="flex:1;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <div class="placa-tag">${p.tag}</div>
+              <div class="placa-right">
+                <div style="font-size:11px;color:${tipoColor[p.tipo]||'var(--text2)'};margin-bottom:4px;font-weight:700;">${tipoIcon[p.tipo]||'?'}</div>
+                ${pillStatus(p)}
+              </div>
+            </div>
+            <div class="placa-modelo">${p.modelo}</div>
+            ${calInfo}
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="empty" style="padding:20px;">Nenhuma placa cadastrada.</div>';
+  document.getElementById('drawer').classList.add('open');
+  document.getElementById('drawer-overlay').classList.add('open');
+}
+
+function fecharDrawer() {
+  document.getElementById('drawer').classList.remove('open');
+  document.getElementById('drawer-overlay').classList.remove('open');
+}
+
+function renderPlacas(lista) {
+  const tbody = document.getElementById('tbody-placas');
+  const empty = document.getElementById('empty-placas');
+  if (!lista.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = lista.map(p => {
+    const loc = p.aguardando ? '<span style="color:var(--purple);font-weight:600;">Conserto externo</span>' : `<span style="color:var(--text2);">${p.rct}</span>`;
+    return `<tr>
+      <td style="font-weight:700;color:var(--orange);">${p.tag}</td>
+      <td style="color:var(--text2);">${p.modelo}</td>
+      <td>${p.tipo.replace('Placa de ','')}</td>
+      <td>${p.linha}</td>
+      <td style="color:var(--orange);font-weight:600;">${p.tanque}</td>
+      <td>${loc}</td>
+      <td>${pillStatus(p)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filtrarPlacas() {
+  const q = document.getElementById('search-placa').value.toLowerCase();
+  const tipo = document.getElementById('filter-tipo').value;
+  const linha = document.getElementById('filter-linha-placa').value;
+  const st = document.getElementById('filter-status-placa').value;
+  renderPlacas(PLACAS.filter(p => {
+    const matchQ = !q || p.tag.toLowerCase().includes(q) || p.modelo.toLowerCase().includes(q) || p.rct.toLowerCase().includes(q) || p.tanque.toLowerCase().includes(q);
+    const matchT = !tipo || p.tipo === tipo;
+    const estoques = ['ESTOQUE CROMO II','ESTOQUE CROMO III','ESTOQUE ALMOX CROMO II','AGUARDANDO'];
+    const matchL = !linha || (estoques.includes(linha) ? p.rct === linha || (linha==='AGUARDANDO'&&p.aguardando) : p.linha === linha);
+    const matchS = !st || getStatusPlaca(p) === st;
+    return matchQ && matchT && matchL && matchS;
+  }));
+}
+
+function renderRecorrencias() {
+  const dis = PLACAS.filter(p=>p.tipo==='Placa de Disparo'&&p.reparada).length;
+  const con = PLACAS.filter(p=>p.tipo==='Placa de Controle'&&p.reparada).length;
+  const ali = PLACAS.filter(p=>p.tipo==='Placa de Alimentação'&&p.reparada).length;
+  const maxT = Math.max(dis,con,ali,1);
+  document.getElementById('bar-dis').style.width=Math.round((dis/maxT)*100)+'%';
+  document.getElementById('bar-con').style.width=Math.round((con/maxT)*100)+'%';
+  document.getElementById('bar-ali').style.width=Math.round((ali/maxT)*100)+'%';
+  document.getElementById('cnt-dis').textContent=dis;
+  document.getElementById('cnt-con').textContent=con;
+  document.getElementById('cnt-ali').textContent=ali;
+
+  // Defeitos mais comuns
+  const defeitos = {};
+  TROCAS.forEach(t=>{defeitos[t.defeito]=(defeitos[t.defeito]||0)+1;});
+  const maxD = Math.max(...Object.values(defeitos),1);
+  document.getElementById('bars-defeitos').innerHTML = Object.entries(defeitos).sort((a,b)=>b[1]-a[1]).map(([d,n])=>
+    `<div class="bar-row"><div class="bar-label" style="width:160px;font-size:11px;">${d}</div><div class="bar-track"><div class="bar-fill" style="background:var(--red);width:${Math.round((n/maxD)*100)}%"></div></div><div class="bar-count">${n}</div></div>`
+  ).join('') || '<div style="color:var(--text3);font-size:12px;">Nenhuma troca registrada.</div>';
+
+  document.getElementById('tbody-rec').innerHTML = PLACAS.filter(p=>p.reparada||p.aguardando).map(p =>
+    `<tr>
+      <td style="font-weight:700;color:var(--orange);">${p.tag}</td>
+      <td style="color:var(--text2);">${p.modelo}</td>
+      <td>${p.tipo.replace('Placa de ','')}</td>
+      <td>${p.linha}</td>
+      <td style="color:var(--orange);font-weight:600;">${p.tanque}</td>
+      <td>${p.aguardando?'<span style="color:var(--purple);font-weight:600;">Conserto externo</span>':p.rct}</td>
+      <td>${pillStatus(p)}</td>
+    </tr>`
+  ).join('');
+}
+
+function renderHistorico() {
+  const container = document.getElementById('hist-cards');
+  const empty = document.getElementById('empty-hist');
+  if (!TROCAS.length) { container.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  container.innerHTML = [...TROCAS].reverse().map(t => `
+    <div class="hist-card">
+      <div class="hist-header">
+        <div>
+          <div class="hist-rct">${t.rct}</div>
+          <div class="hist-date">${t.data} · Registrado por ${t.criado_por}</div>
+        </div>
+        <span class="hist-defeito">${t.defeito}</span>
+      </div>
+      <div class="hist-troca">
+        <span style="font-size:11px;color:var(--text3);">Placa substituída:</span>
+        <span class="hist-placa-out">↓ ${t.tag_sub}</span>
+        <span class="hist-arrow">→</span>
+        <span style="font-size:11px;color:var(--text3);">Nova instalada:</span>
+        <span class="hist-placa-in">↑ ${t.tag_nova}</span>
+        <span style="font-size:11px;color:var(--text3);">· ${t.tipo_placa}</span>
+      </div>
+    </div>`
+  ).join('');
+}
+
+function switchTab(t) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+t).classList.add('active');
+  document.querySelectorAll('.nav-tab')[['retificadores','placas','recorrencias','historico'].indexOf(t)].classList.add('active');
+}
+
+init();
+</script>
+</body>
+</html>
